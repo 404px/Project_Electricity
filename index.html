@@ -303,8 +303,15 @@
                 <span>⚡ 전기·원자재비</span>
                 <span id="mini-bill-info" class="text-amber-300 font-black">₩0 (45s)</span>
             </div>
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300">
+                <span id="mini-tax-label">🏛️ 법인세 (15%)</span>
+                <span id="mini-tax-info" class="text-rose-300 font-black">₩0 (60s)</span>
+            </div>
             <div id="mini-penalty-warn" class="hidden text-[9px] font-black text-rose-300 bg-rose-950/70 rounded px-1.5 py-0.5 text-center animate-pulse">
                 ⚠️ 미납 전력제한 (-30%)
+            </div>
+            <div id="mini-tax-penalty-warn" class="hidden text-[9px] font-black text-amber-200 bg-rose-900/80 rounded px-1.5 py-0.5 text-center animate-pulse">
+                🚨 세금 체납 조사 (-25%)
             </div>
         </div>
 
@@ -324,7 +331,7 @@
         <button id="mini-quest-btn" class="cmd-bar ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left hover:border-sky-400/70">
             <span class="text-lg">📋</span>
             <div class="flex-1 min-w-0">
-                <div class="text-[10px] font-black text-sky-300 leading-none">퀘스트 & 보석 납품</div>
+                <div class="text-[10px] font-black text-sky-300 leading-none">퀘스트 & 엔딩</div>
                 <div id="mini-quest-text" class="text-[11px] font-bold text-slate-200 mt-0.5 truncate">퀘스트 확인</div>
             </div>
             <span id="mini-quest-badge" class="hidden min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-pulse">!</span>
@@ -363,7 +370,7 @@
             <button data-tab="roster" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">📖 도감/로스터</button>
             <button data-tab="enhance" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">⚡ 코어 강화</button>
             <button data-tab="quests" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">
-                📋 퀘스트/보석납품
+                📋 퀘스트/엔딩
                 <span id="dock-quest-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">0</span>
             </button>
         </nav>
@@ -563,6 +570,7 @@
         const GEM_OVERDRIVE_DUR = 30;
         const GEM_OVERDRIVE_CD = 90;
         const BILL_CYCLE_SEC = 45;
+        const TAX_CYCLE_SEC = 60;
         const SAT_CYCLE_SEC = 45;
 
         // Market Economy Cycle (Includes Harsh Semiconductor Recessions)
@@ -848,19 +856,11 @@
             { id: 'q_gem10', cat: '보석', title: '보석 가공소 Lv.10 점프', target: 10, rewardGems: 1500, rewardTickets: 2, rewardCash: 180000, getVal: s => s.levels.gem_lab || 1 },
             { id: 'q_gem100', cat: '보석', title: '보석 가공소 Lv.100 (1초당 1보석)', target: 100, rewardGems: 6000, rewardTickets: 10, rewardCash: 30000000, getVal: s => s.levels.gem_lab || 1 },
             { id: 'q_sat3', cat: '위성', title: '궤도 보석 위성 3회 수신', target: 3, rewardGems: 1200, rewardTickets: 2, rewardCash: 60000, getVal: s => s.satClaims || 0 },
-            // Economy Survival & Export
-            { id: 'q_export3', cat: '납품', title: '웨이퍼 다이아 납품 계약 3회 체결', target: 3, rewardGems: 1500, rewardTickets: 3, rewardCash: 120000, getVal: s => s.exportCount || 0 },
+            // Economy Survival & Tax
+            { id: 'q_tax3', cat: '세금', title: '법인세 3회 성실 납부', target: 3, rewardGems: 1200, rewardTickets: 2, rewardCash: 100000, getVal: s => s.taxesPaid || 0 },
             { id: 'q_bill3', cat: '경제', title: '전기세·원자재비 3회 성실 납부', target: 3, rewardGems: 1200, rewardTickets: 2, rewardCash: 80000, getVal: s => s.billsPaid || 0 },
             { id: 'q_rec2', cat: '불황', title: '반도체 불황기 2회 극복 생존', target: 2, rewardGems: 2000, rewardTickets: 4, rewardCash: 250000, getVal: s => s.recessionsSurvived || 0 },
             { id: 'q_maint3', cat: '점검', title: '긴급 수율 점검 3회 완료', target: 3, rewardGems: 800, rewardTickets: 1, rewardCash: 50000, getVal: s => s.maintCount || 0 }
-        ];
-
-        // Repeatable Wafer-to-Gem Export Contracts (4 Tiers — Strong Cash -> Gem Income)
-        const GEM_EXPORT_TIERS = [
-            { id: 'exp_s', name: '소형 웨이퍼 수출 계약', icon: '📦', baseCost: 15000, scale: 1.26, gems: 450, tickets: 0, desc: '자금으로 즉시 다이아 450개 수급' },
-            { id: 'exp_m', name: '글로벌 파운드리 대량 납품', icon: '🚢', baseCost: 220000, scale: 1.30, gems: 2000, tickets: 2, desc: '다이아 2,000개 + 티켓 2장' },
-            { id: 'exp_l', name: '하이퍼 AI 메가팹 독점 수출', icon: '🚀', baseCost: 4200000, scale: 1.35, gems: 9000, tickets: 6, desc: '60연차 분량 다이아 9,000개 + 티켓 6장' },
-            { id: 'exp_xl', name: '궤도 엘리베이터 양자칩 납품', icon: '🛰️', baseCost: 95000000, scale: 1.40, gems: 30000, tickets: 20, desc: '풀천장(200뽑) 분량 💎30,000 + 🎫20' }
         ];
 
         const STAFF_POOL = [
@@ -958,10 +958,12 @@
                 marketTimer: MARKET_PHASES[0].dur,
                 billTimer: BILL_CYCLE_SEC,
                 billsPaid: 0,
+                taxTimer: TAX_CYCLE_SEC,
+                taxesPaid: 0,
+                totalTaxPaidCash: 0,
+                taxPenaltyRem: 0,
                 recessionsSurvived: 0,
                 powerPenaltyRem: 0,
-                exportCount: 0,
-                exportTierCounts: { exp_s: 0, exp_m: 0, exp_l: 0, exp_xl: 0 },
                 maintCount: 0,
                 yieldStability: 100,
                 coreLevel: 0,
@@ -1020,7 +1022,6 @@
                 state.gacha = Object.assign({}, def.gacha, parsed.gacha || {});
                 state.quests = Object.assign({}, def.quests, parsed.quests || {});
                 state.quests.claimed = Object.assign({}, (parsed.quests && parsed.quests.claimed) || {});
-                state.exportTierCounts = Object.assign({}, def.exportTierCounts, parsed.exportTierCounts || {});
                 state.artifacts = Object.assign({}, parsed.artifacts || {});
             } catch (e) {
                 state = createDefaultState();
@@ -1278,33 +1279,6 @@
             return Math.floor(350000 * Math.pow(3.1, tier));
         }
 
-        function getExportContractCost(tier) {
-            const cnt = (state.exportTierCounts && state.exportTierCounts[tier.id]) || 0;
-            return Math.floor(tier.baseCost * Math.pow(tier.scale, cnt));
-        }
-
-        function executeGemExport(tierId) {
-            const tier = GEM_EXPORT_TIERS.find(t => t.id === tierId);
-            if (!tier) return;
-            const cost = getExportContractCost(tier);
-            if (state.cash < cost) {
-                SoundFX.fail();
-                showToast(`납품 자금이 부족합니다! (₩${formatNum(cost)} 필요)`, 'rose');
-                return;
-            }
-            state.cash -= cost;
-            state.gems += tier.gems;
-            if (tier.tickets) state.tickets += tier.tickets;
-            state.exportCount = (state.exportCount || 0) + 1;
-            state.exportTierCounts[tier.id] = ((state.exportTierCounts && state.exportTierCounts[tier.id]) || 0) + 1;
-            SoundFX.cash();
-            triggerHaptic([25, 20, 40]);
-            showToast(`${tier.icon} 납품 완료! 💎+${tier.gems.toLocaleString()}${tier.tickets ? ` · 🎫+${tier.tickets}` : ''}`, 'cyan');
-            updateHUD();
-            if (activeTab === 'quests') renderModalContent();
-            saveGame(false);
-        }
-
         function activateGemOverdrive() {
             if ((state.gemOverdriveRem || 0) > 0 || (state.gemOverdriveCd || 0) > 0) return;
             state.gemOverdriveRem = GEM_OVERDRIVE_DUR;
@@ -1381,6 +1355,36 @@
             updateHUD();
         }
 
+        function getTaxRate() {
+            // 공정 단계에 따라 15% ~ 최대 28% 누진 법인세율 적용
+            return Math.min(0.28, 0.15 + (state.processIdx || 0) * 0.02);
+        }
+
+        function getTaxAmount() {
+            const rate = getTaxRate();
+            const minLevy = Math.max(150, Math.floor(getUpkeepCps() * 10 + getTotalFacilityLevel() * 35));
+            return Math.max(minLevy, Math.floor((state.cash || 0) * rate));
+        }
+
+        function processCorporateTax() {
+            const tax = getTaxAmount();
+            const ratePct = Math.round(getTaxRate() * 100);
+            if (state.cash >= tax) {
+                state.cash -= tax;
+                state.taxesPaid = (state.taxesPaid || 0) + 1;
+                state.totalTaxPaidCash = (state.totalTaxPaidCash || 0) + tax;
+                showToast(`🏛️ 법인세(${ratePct}%) ₩${formatNum(tax)} 원천 징수 완료!`, 'amber');
+            } else {
+                state.cash = 0;
+                state.yieldStability = Math.max(65, (state.yieldStability || 100) - 12);
+                state.taxPenaltyRem = 18;
+                SoundFX.fail();
+                triggerHaptic([90, 40, 90]);
+                showToast(`🚨 법인세(₩${formatNum(tax)}) 체납! 계좌 압류 및 18초간 세무조사(-25%)`, 'rose');
+            }
+            updateHUD();
+        }
+
         function getOrbitalSatReward() {
             return 120 + (state.processIdx || 0) * 90 + Math.floor(getTotalFacilityLevel() * 1.5);
         }
@@ -1409,8 +1413,9 @@
             const yieldMult = Math.max(0.65, (state.yieldStability || 100) / 100);
             const marketMult = getMarketPhase().mult || 1;
             const powerMult = (state.powerPenaltyRem || 0) > 0 ? 0.70 : 1.0;
+            const taxMult = (state.taxPenaltyRem || 0) > 0 ? 0.75 : 1.0;
             const evMult = (activeEvent && activeEvent.mult) ? activeEvent.mult : 1;
-            const gross = raw * nodeMult * yieldMult * marketMult * powerMult * getCoreMultiplier() * getStaffMultiplier() * getCollectionMultiplier() * evMult;
+            const gross = raw * nodeMult * yieldMult * marketMult * powerMult * taxMult * getCoreMultiplier() * getStaffMultiplier() * getCollectionMultiplier() * evMult;
             return Math.max(0, gross - getUpkeepCps());
         }
 
@@ -2492,7 +2497,7 @@
                 gacha: '💠 캐릭터 채용 센터',
                 roster: '📖 캐릭터 도감 & 로스터',
                 enhance: '⚡ EUV 코어 강화 연구실',
-                quests: '📋 퀘스트 · 보석 납품 계약 · 엔딩'
+                quests: '📋 퀘스트 · 세금/경제 · 엔딩'
             };
             const mt = document.getElementById('modal-title');
             if (mt) mt.textContent = titles[tab] || '메뉴';
@@ -2733,7 +2738,7 @@
                 const satReward = getOrbitalSatReward();
 
                 body.innerHTML = `
-                    <!-- Economy & Orbital Satellite Banner -->
+                    <!-- Economy, Tax & Orbital Satellite Banner -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div class="rounded-2xl p-3.5 bg-slate-900 text-white border ${mPhase.border} flex flex-col justify-between gap-2">
                             <div class="flex items-center justify-between">
@@ -2742,6 +2747,7 @@
                             </div>
                             <div class="text-[11px] font-bold text-slate-300">${mPhase.desc}</div>
                             <div class="text-xs font-black text-amber-300">⚡ 다음 전기세·원자재비: ₩${formatNum(getBillAmount())} (${Math.ceil(state.billTimer || 0)}s)</div>
+                            <div class="text-xs font-black text-rose-300">🏛️ 다음 법인세 (${Math.round(getTaxRate() * 100)}%): ₩${formatNum(getTaxAmount())} (${Math.ceil(state.taxTimer || 0)}s) · 누적 ₩${formatNum(state.totalTaxPaidCash || 0)}</div>
                         </div>
                         <div class="rounded-2xl p-3.5 bg-gradient-to-r from-fuchsia-950 via-indigo-950 to-slate-900 text-white border border-fuchsia-400/50 flex flex-col justify-between gap-2">
                             <div>
@@ -2751,35 +2757,6 @@
                             <button data-action="claim-sat" ${satReady ? '' : 'disabled'} class="w-full ui-btn py-2 rounded-xl text-xs font-black ${satReady ? 'bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
                                 ${satReady ? `🛰️ 지금 💎+${satReward.toLocaleString()} 수신하기` : `⏳ 위성 충전 중 (${Math.ceil(state.satTimer)}s)`}
                             </button>
-                        </div>
-                    </div>
-
-                    <!-- Repeatable Wafer-to-Gem Export Contracts -->
-                    <div class="rounded-2xl p-4 bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 text-white border border-cyan-400/50 space-y-3 shadow-lg">
-                        <div class="flex items-center justify-between flex-wrap gap-2">
-                            <div>
-                                <div class="font-black text-sm text-cyan-300">💎 글로벌 웨이퍼 다이아 납품 계약 (4단계 반복 수급)</div>
-                                <div class="text-[11px] font-bold text-slate-300">생산한 자금(₩)으로 다이아(💎)와 채용 티켓(🎫)을 무제한 수급하세요!</div>
-                            </div>
-                            <span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-[11px] font-black">누적 납품 ${state.exportCount || 0}회</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                            ${GEM_EXPORT_TIERS.map(t => {
-                                const cost = getExportContractCost(t);
-                                const canAfford = state.cash >= cost;
-                                return `
-                                    <div class="rounded-2xl p-3 bg-white/10 border border-white/15 flex flex-col justify-between gap-2">
-                                        <div>
-                                            <div class="flex items-center gap-1.5 font-black text-xs text-white"><span>${t.icon}</span><span>${t.name}</span></div>
-                                            <div class="text-[10px] font-bold text-slate-300 mt-0.5">${t.desc}</div>
-                                            <div class="text-sm font-black text-cyan-300 mt-1.5">💎 +${t.gems.toLocaleString()}${t.tickets ? ` · 🎫 +${t.tickets}` : ''}</div>
-                                        </div>
-                                        <button data-action="gem-export" data-id="${t.id}" class="w-full ui-btn py-2 rounded-xl text-xs font-black ${canAfford ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-slate-700 text-slate-400'}">
-                                            ₩${formatNum(cost)} 납품
-                                        </button>
-                                    </div>
-                                `;
-                            }).join('')}
                         </div>
                     </div>
 
@@ -2925,8 +2902,12 @@
             if (mbEl) { mbEl.textContent = `${mp.icon} ${mp.name}`; mbEl.className = mp.color; }
             set('mini-market-timer', `${Math.ceil(state.marketTimer || 0)}s`);
             set('mini-bill-info', `₩${formatNum(getBillAmount())} (${Math.ceil(state.billTimer || 0)}s)`);
+            set('mini-tax-label', `🏛️ 법인세 (${Math.round(getTaxRate() * 100)}%)`);
+            set('mini-tax-info', `₩${formatNum(getTaxAmount())} (${Math.ceil(state.taxTimer || 0)}s)`);
             const pWarn = document.getElementById('mini-penalty-warn');
             if (pWarn) pWarn.classList.toggle('hidden', (state.powerPenaltyRem || 0) <= 0);
+            const tWarn = document.getElementById('mini-tax-penalty-warn');
+            if (tWarn) tWarn.classList.toggle('hidden', (state.taxPenaltyRem || 0) <= 0);
 
             // Orbital Satellite Rail
             const satRem = Math.ceil(state.satTimer || 0);
@@ -3136,7 +3117,6 @@
                 else if (action === 'upgrade-node') upgradeNode();
                 else if (action === 'beginner-free-10') claimBeginnerFree10Pull();
                 else if (action === 'replay-ending') openEndingOverlay();
-                else if (action === 'gem-export') executeGemExport(id);
                 else if (action === 'claim-sat') claimOrbitalSatellite();
                 else if (action === 'claim-all-quests') claimAllQuests();
                 else if (action === 'switch-banner') {
@@ -3705,6 +3685,7 @@
             if ((state.gemOverdriveCd || 0) > 0) state.gemOverdriveCd = Math.max(0, state.gemOverdriveCd - dt);
             if ((state.satTimer || 0) > 0) state.satTimer = Math.max(0, state.satTimer - dt);
             if ((state.powerPenaltyRem || 0) > 0) state.powerPenaltyRem = Math.max(0, state.powerPenaltyRem - dt);
+            if ((state.taxPenaltyRem || 0) > 0) state.taxPenaltyRem = Math.max(0, state.taxPenaltyRem - dt);
 
             // Market Economy Cycle (Boom / Normal / Recession / Slump)
             state.marketTimer = (state.marketTimer !== undefined ? state.marketTimer : MARKET_PHASES[0].dur) - dt;
@@ -3738,6 +3719,13 @@
             if (state.billTimer <= 0) {
                 state.billTimer = BILL_CYCLE_SEC;
                 processUtilityBill();
+            }
+
+            // Periodic Progressive Corporate Tax Collection (Every 60s)
+            state.taxTimer = (state.taxTimer !== undefined ? state.taxTimer : TAX_CYCLE_SEC) - dt;
+            if (state.taxTimer <= 0) {
+                state.taxTimer = TAX_CYCLE_SEC;
+                processCorporateTax();
             }
 
             // Diamond Lab Production (Multiplied by Overdrive & Gem Surge Event)
