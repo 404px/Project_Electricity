@@ -26,7 +26,7 @@
         }
         #game-canvas:active { cursor: grabbing; }
 
-        /* Redesigned Command Center Glass Surfaces */
+        /* Command Center Glass Surfaces */
         .cmd-bar {
             background: rgba(15, 23, 42, 0.84);
             backdrop-filter: blur(18px);
@@ -54,19 +54,6 @@
             border: 1px solid rgba(148, 163, 184, 0.2);
         }
 
-        /* Floating Profit Text */
-        .float-label {
-            position: fixed; pointer-events: none; font-weight: 900;
-            text-shadow: 0 2px 6px rgba(15, 23, 42, 0.35), 0 0 2px #fff;
-            animation: floatUp 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-            z-index: 35; white-space: nowrap;
-        }
-        @keyframes floatUp {
-            0% { opacity: 0; transform: translate(-50%, 0) scale(0.7); }
-            18% { opacity: 1; transform: translate(-50%, -18px) scale(1.12); }
-            100% { opacity: 0; transform: translate(-50%, -62px) scale(0.95); }
-        }
-
         /* Screen Shake */
         @keyframes shakeHard {
             0%, 100% { transform: translate(0, 0); }
@@ -77,6 +64,13 @@
             75% { transform: translate(-3px, 2px); }
         }
         .shake-anim { animation: shakeHard 0.45s ease; }
+
+        /* Save Pulse */
+        @keyframes savePulse {
+            0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.75); }
+            100% { box-shadow: 0 0 0 10px rgba(52, 211, 153, 0); }
+        }
+        .save-pulse { animation: savePulse 0.7s ease-out; }
 
         /* Toast */
         @keyframes toastSlide {
@@ -104,7 +98,7 @@
         }
         .holo-card:hover::after { opacity: 1; }
 
-        /* Gacha Cinematic Animations */
+        /* Gacha & Ending Animations */
         @keyframes emblemSlam {
             0% { transform: scale(2.8); opacity: 0; }
             55% { transform: scale(0.92); opacity: 1; }
@@ -121,9 +115,14 @@
             75% { transform: translate(-50%, -50%) scale(1.0); opacity: 1; }
             100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
         }
+        @keyframes endingRise {
+            0% { opacity: 0; transform: translateY(28px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
         .emblem-slam { animation: emblemSlam 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
         .flash-boom { animation: flashBoom 0.72s ease-out forwards; }
         .surge-pop { animation: surgePop 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .ending-rise { animation: endingRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
 
         /* Color Grading & Filmic Vignette */
         .cg-vignette {
@@ -155,12 +154,6 @@
             border-color: #38bdf8;
             box-shadow: 0 6px 20px rgba(14, 165, 233, 0.45);
         }
-        .dock-btn-shop {
-            background: linear-gradient(135deg, #f59e0b, #ea580c);
-            color: #0f172a;
-            border-color: #fbbf24;
-        }
-        .dock-btn-shop:hover { filter: brightness(1.08); color: #0f172a; }
 
         /* Rarity Borders */
         .rarity-N { border-color: #94a3b8; }
@@ -174,11 +167,8 @@
     <!-- 3D Cleanroom Campus Canvas -->
     <canvas id="game-canvas"></canvas>
 
-    <!-- Floating Text Overlay -->
-    <div id="floating-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-30"></div>
-
     <!-- Toast Container -->
-    <div id="toast-box" class="fixed top-24 left-1/2 -translate-x-1/2 pointer-events-none z-[120]"></div>
+    <div id="toast-box" class="fixed top-24 left-1/2 -translate-x-1/2 pointer-events-none z-[130]"></div>
 
     <!-- Live Event Banner -->
     <div id="live-event-banner" class="fixed top-20 right-3 z-40 hidden">
@@ -214,7 +204,7 @@
                 <div class="text-[9px] font-bold text-slate-400 leading-none uppercase tracking-wider">공정 · 상한</div>
                 <div class="flex items-center gap-1.5 leading-tight">
                     <span id="hud-node" class="text-xs sm:text-sm font-black text-indigo-300">180nm</span>
-                    <span id="hud-cap-badge" class="text-[10px] font-black px-1.5 py-0.2 rounded bg-indigo-500/30 text-indigo-200">MAX 15</span>
+                    <span id="hud-cap-badge" class="text-[10px] font-black px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">MAX 15</span>
                 </div>
             </div>
             <!-- Gems & Tickets & Core -->
@@ -237,11 +227,19 @@
                 <div class="text-[9px] font-bold text-slate-400 leading-none uppercase tracking-wider">수율 / 유지비</div>
                 <div id="hud-yield-upkeep" class="text-xs font-black text-teal-300 leading-tight">100% · -0/s</div>
             </div>
+            <!-- Market Phase & Utility Bill -->
+            <div id="hud-market-pill" class="kpi-pill rounded-xl px-2.5 py-1.5 border border-emerald-400/40">
+                <div class="text-[9px] font-bold text-slate-400 leading-none uppercase tracking-wider">경기 / 고지서</div>
+                <div class="flex items-center gap-1.5 leading-tight">
+                    <span id="hud-market-text" class="text-xs font-black text-emerald-300">📈 호황 ×1.3</span>
+                    <span id="hud-bill-text" class="text-[10px] font-black text-amber-300">⚡45s</span>
+                </div>
+            </div>
         </div>
 
         <!-- Top-Right Utility Controls -->
         <div class="cmd-bar rounded-2xl p-1.5 flex items-center gap-1 pointer-events-auto">
-            <span id="hud-save-mode" class="px-2 py-1.5 rounded-xl bg-slate-800/80 text-[10px] font-black text-amber-300 hidden sm:inline-flex items-center gap-1" title="현재 저장 방식">🍪 쿠키</span>
+            <button id="hud-save-mode" class="ui-btn px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-[10px] font-black text-emerald-300 inline-flex items-center gap-1 whitespace-nowrap" title="클릭하여 즉시 수동 저장 (10초마다 자동저장)">🍪 대기</button>
             <button id="btn-cam-reset" class="ui-btn rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-200 hover:bg-slate-700/80" title="카메라 시점 초기화">🎥</button>
             <button id="btn-haptic" class="ui-btn rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-200 hover:bg-slate-700/80" title="햅틱 진동 켜기/끄기">📳</button>
             <button id="btn-sound" class="ui-btn rounded-xl px-2.5 py-1.5 text-xs font-black text-slate-200 hover:bg-slate-700/80" title="효과음 켜기/끄기">🔊</button>
@@ -261,17 +259,64 @@
             <span class="px-1.5 py-0.5 rounded bg-white text-pink-600 text-[9px] font-black">FREE</span>
         </button>
 
-        <!-- Diamond Lab Card -->
-        <button id="mini-gem-btn" class="cmd-bar ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left hover:border-cyan-400/70">
-            <span class="text-lg">💎</span>
+        <!-- Grand Ending Progress Tracker -->
+        <button id="mini-ending-btn" class="cmd-bar ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left hover:border-amber-400/80 border border-amber-400/35">
+            <span class="text-lg">🏆</span>
             <div class="flex-1 min-w-0">
-                <div class="flex items-center justify-between text-[10px] font-black text-cyan-300 leading-none">
-                    <span>보석 가공소</span>
-                    <span id="mini-gem-timer">01:00</span>
+                <div class="flex items-center justify-between text-[10px] font-black text-amber-300 leading-none">
+                    <span id="mini-ending-title">엔딩 목표</span>
+                    <span id="mini-ending-pct">0%</span>
                 </div>
                 <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1.5">
-                    <div id="mini-gem-bar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all duration-150" style="width:0%"></div>
+                    <div id="mini-ending-bar" class="h-full bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 transition-all duration-300" style="width:0%"></div>
                 </div>
+                <div id="mini-ending-sub" class="text-[9px] font-bold text-slate-300 mt-1 truncate">캐릭터 0/24 · 시설 0/7 MAX</div>
+            </div>
+        </button>
+
+        <!-- Diamond Lab + Overdrive Card -->
+        <div class="cmd-bar rounded-2xl p-2 border border-cyan-400/35 space-y-1.5">
+            <button id="mini-gem-btn" class="w-full ui-btn flex items-center gap-2 text-left">
+                <span class="text-lg">💎</span>
+                <div class="flex-1 min-w-0">
+                    <div class="flex items-center justify-between text-[10px] font-black text-cyan-300 leading-none">
+                        <span id="mini-gem-label">보석 가공소</span>
+                        <span id="mini-gem-timer">01:00</span>
+                    </div>
+                    <div class="w-full h-1.5 bg-slate-700 rounded-full overflow-hidden mt-1.5">
+                        <div id="mini-gem-bar" class="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-400 transition-all duration-150" style="width:0%"></div>
+                    </div>
+                </div>
+            </button>
+            <button id="btn-gem-overdrive" class="w-full ui-btn rounded-xl py-1 px-2 text-[10px] font-black bg-gradient-to-r from-cyan-500 to-fuchsia-500 text-slate-950 hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed">
+                ⚡ 다이아 3배 가속 (30s)
+            </button>
+        </div>
+
+        <!-- Economy & Utility Bill Monitor Card -->
+        <div id="mini-econ-card" class="cmd-bar rounded-2xl px-3 py-2 border border-amber-400/40 space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-black leading-none">
+                <span id="mini-market-badge" class="text-emerald-300">📈 반도체 호황기</span>
+                <span id="mini-market-timer" class="text-slate-400">45s</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] font-bold text-slate-300">
+                <span>⚡ 전기·원자재비</span>
+                <span id="mini-bill-info" class="text-amber-300 font-black">₩0 (45s)</span>
+            </div>
+            <div id="mini-penalty-warn" class="hidden text-[9px] font-black text-rose-300 bg-rose-950/70 rounded px-1.5 py-0.5 text-center animate-pulse">
+                ⚠️ 미납 전력제한 (-30%)
+            </div>
+        </div>
+
+        <!-- Orbital Gem Satellite Receiver (Repeatable Free Gem Supply) -->
+        <button id="mini-sat-btn" class="cmd-bar ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left border border-fuchsia-400/45 hover:border-fuchsia-300">
+            <span class="text-lg">🛰️</span>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between text-[10px] font-black text-fuchsia-300 leading-none">
+                    <span>궤도 보석 위성</span>
+                    <span id="mini-sat-timer">수신 가능!</span>
+                </div>
+                <div id="mini-sat-desc" class="text-[10px] font-bold text-slate-200 mt-0.5 truncate">클릭하여 💎 보석 수신</div>
             </div>
         </button>
 
@@ -279,16 +324,16 @@
         <button id="mini-quest-btn" class="cmd-bar ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left hover:border-sky-400/70">
             <span class="text-lg">📋</span>
             <div class="flex-1 min-w-0">
-                <div class="text-[10px] font-black text-sky-300 leading-none">진행 퀘스트</div>
+                <div class="text-[10px] font-black text-sky-300 leading-none">퀘스트 & 보석 납품</div>
                 <div id="mini-quest-text" class="text-[11px] font-bold text-slate-200 mt-0.5 truncate">퀘스트 확인</div>
             </div>
-            <span id="mini-quest-badge" class="hidden w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-pulse">!</span>
+            <span id="mini-quest-badge" class="hidden min-w-[20px] h-5 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center animate-pulse">!</span>
         </button>
 
-        <!-- Yield Maintenance Alert -->
+        <!-- Yield Maintenance Alert (Rewards +50 Gems!) -->
         <button id="mini-maint-btn" class="hidden ui-btn rounded-2xl px-3 py-2 flex items-center gap-2 text-left bg-rose-600/95 border border-rose-300 text-white shadow-lg animate-pulse">
             <span class="text-base">🛠️</span>
-            <div class="text-[11px] font-black">수율 하락! 즉시 점검</div>
+            <div class="text-[11px] font-black leading-tight">수율 하락! 점검<br><span class="text-[9px] text-amber-200">보너스 💎+50 지급</span></div>
         </button>
     </div>
 
@@ -317,12 +362,14 @@
             </button>
             <button data-tab="roster" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">📖 도감/로스터</button>
             <button data-tab="enhance" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">⚡ 코어 강화</button>
-            <button data-tab="quests" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">📋 퀘스트/랭킹</button>
-            <button data-tab="shop" class="dock-btn dock-btn-shop ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">🛒 가상 상점</button>
+            <button data-tab="quests" class="dock-btn ui-btn px-3 sm:px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap">
+                📋 퀘스트/보석납품
+                <span id="dock-quest-badge" class="hidden ml-1 px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-black">0</span>
+            </button>
         </nav>
     </footer>
 
-    <!-- Main Modal Panel (Redesigned Sleek Command Dialog) -->
+    <!-- Main Modal Panel -->
     <div id="modal-overlay" class="fixed inset-0 bg-slate-950/55 backdrop-blur-md flex items-center justify-center p-3 z-50 hidden">
         <div class="bg-slate-50 rounded-3xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden border border-slate-200 shadow-2xl">
             <div class="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white border-b border-slate-700">
@@ -439,26 +486,60 @@
         </div>
     </div>
 
-    <!-- FAB-PAY Virtual Checkout Bottom Sheet -->
-    <div id="pay-overlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center z-[95] hidden">
-        <div class="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-md overflow-hidden shadow-2xl border border-slate-200">
-            <div class="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
-                <div class="flex items-center gap-2">
-                    <span class="px-2 py-0.5 rounded bg-cyan-400 text-slate-950 text-[10px] font-black">FAB-PAY</span>
-                    <span class="text-xs font-bold">가상 시뮬레이션 결제</span>
-                </div>
-                <span class="text-[10px] font-bold text-amber-300">실제 결제 없음</span>
+    <!-- Grand Ending Cinematic Overlay -->
+    <div id="ending-overlay" class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl flex items-center justify-center p-4 z-[115] hidden overflow-y-auto">
+        <canvas id="ending-space-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+        <div class="relative z-10 w-full max-w-2xl glass-dark rounded-3xl p-6 sm:p-8 text-center text-white border-2 border-cyan-400/70 shadow-[0_0_90px_rgba(56,189,248,0.4)] ending-rise my-auto space-y-5">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-400 via-indigo-400 to-fuchsia-400 text-slate-950 font-black text-xs tracking-wider shadow-lg">
+                🚀 TRUE ENDING · PROJECT: ORBITAL FAB
             </div>
-            <div id="pay-body" class="p-5"></div>
+            <div class="space-y-2">
+                <h2 class="text-2xl sm:text-4xl font-black bg-gradient-to-r from-cyan-200 via-white to-amber-200 bg-clip-text text-transparent">
+                    지구를 넘어 우주로 — 궤도 메가팹 발사!
+                </h2>
+                <p class="text-xs sm:text-sm font-bold text-slate-200 leading-relaxed max-w-xl mx-auto">
+                    혹독한 반도체 불황기와 치솟는 원자재·전력난을 모두 이겨내고,<br>
+                    24명의 전설적인 아키텍트와 모든 극한 시설(Lv.150 / 보석 가공소 Lv.200)을 완성했습니다.<br>
+                    이제 당신의 반도체 제국은 지구 중력을 벗어나 <span class="text-cyan-300 font-black">무중력 진공 궤도</span>로 비상하여,<br>
+                    먼지 한 톨 없는 <span class="text-amber-300 font-black">인류 최초의 우주 다이슨 양자 팹</span>을 건설합니다!
+                </p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-left text-[11px]">
+                <div class="bg-white/5 border border-cyan-400/30 rounded-2xl p-3">
+                    <div class="font-black text-cyan-300">CHAPTER 1 · 궤도 점화</div>
+                    <div class="text-slate-300 mt-1 font-bold">초전도 매스 드라이버가 1.4nm-Q 코어를 성층권 너머로 쏘아 올렸습니다.</div>
+                </div>
+                <div class="bg-white/5 border border-fuchsia-400/30 rounded-2xl p-3">
+                    <div class="font-black text-fuchsia-300">CHAPTER 2 · 완전 무중력 팹</div>
+                    <div class="text-slate-300 mt-1 font-bold">우주 진공 속에서 불순물 0%, 수율 100.00%의 완벽한 단결정이 탄생합니다.</div>
+                </div>
+                <div class="bg-white/5 border border-amber-400/30 rounded-2xl p-3">
+                    <div class="font-black text-amber-300">CHAPTER 3 · 성간 제국</div>
+                    <div class="text-slate-300 mt-1 font-bold">당신의 칩셋이 탑재된 탐사선들이 태양계를 넘어 은하계로 항해를 시작합니다.</div>
+                </div>
+            </div>
+            <div id="ending-ur-row" class="grid grid-cols-4 gap-2 sm:gap-3 max-w-md mx-auto"></div>
+            <div id="ending-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+            <div class="bg-indigo-950/70 border border-cyan-400/35 rounded-2xl p-3 text-xs italic text-cyan-200">
+                "지구의 모든 한계를 돌파했군요, 사장님. 이제 저 별빛 사이로 우리의 첫 번째 우주 클린룸을 펼칠 시간입니다. 카운트다운 완료 — 발사!" — 아스트라-EUV & 카엘 크로노스
+            </div>
+            <div class="flex flex-wrap justify-center gap-2.5 pt-1">
+                <button id="btn-ending-continue" class="ui-btn bg-gradient-to-r from-cyan-400 to-sky-500 hover:from-cyan-300 hover:to-sky-400 text-slate-950 font-black px-6 py-3 rounded-2xl text-sm shadow-lg">
+                    🌌 우주 제국 계속 경영하기
+                </button>
+                <button id="btn-ending-reset" class="ui-btn bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white border border-slate-600 font-black px-5 py-3 rounded-2xl text-sm">
+                    ♻️ 처음부터 새 게임
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Save Reset Confirm Modal -->
-    <div id="reset-overlay" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 z-[100] hidden">
+    <div id="reset-overlay" class="fixed inset-0 bg-slate-950/65 backdrop-blur-sm flex items-center justify-center p-3 z-[120] hidden">
         <div class="glass rounded-3xl w-full max-w-sm p-5 text-center space-y-3">
             <div class="text-3xl">⚠️</div>
             <h3 class="font-black text-lg text-slate-900">저장 데이터 초기화</h3>
-            <p class="text-xs font-bold text-slate-600">쿠키에 저장된 모든 자금, 시설 레벨, 캐릭터, 강화 수치가 초기화됩니다.</p>
+            <p class="text-xs font-bold text-slate-600">쿠키에 저장된 모든 자금, 시설 레벨, 캐릭터, 강화 수치, 퀘스트·엔딩 기록이 초기화됩니다.</p>
             <div class="flex gap-2 pt-2">
                 <button id="btn-reset-cancel" class="flex-1 ui-btn bg-slate-200 text-slate-800 font-black py-2.5 rounded-xl text-xs">취소</button>
                 <button id="btn-reset-confirm" class="flex-1 ui-btn bg-rose-500 text-white font-black py-2.5 rounded-xl text-xs">초기화 실행</button>
@@ -471,25 +552,43 @@
         'use strict';
 
         // ============================================================
-        // 1. Constants, Cookie Save System, Security, Audio & Haptics
+        // 1. Constants, Cookie Save System (10s Autosave), Audio & Haptics
         // ============================================================
-        const SAVE_KEY = 'semicon_tycoon_3d_v7';
+        const SAVE_KEY = 'semicon_tycoon_3d_v8';
+        const LEGACY_KEYS = ['semicon_tycoon_3d_v7', 'semicon_tycoon_3d_v6'];
         const DIAMOND_LAB_MAX_LV = 200;
         const DIAMOND_LAB_STEP = 10;
-        const FACILITY_HARD_CAP = 150; // Anti-inflation global hard cap per facility
-        const PIN_MAX_FAILS = 5;
-        const PIN_LOCK_MS = 30000;
+        const FACILITY_HARD_CAP = 150;
+        const SCROLL_CRAFT_GEM_COST = 500;
+        const GEM_OVERDRIVE_DUR = 30;
+        const GEM_OVERDRIVE_CD = 90;
+        const BILL_CYCLE_SEC = 45;
+        const SAT_CYCLE_SEC = 45;
 
-        // Cookie-based Save System (UTF-8 Base64 + Chunking + Legacy Migration + file:// Fallback)
+        // Market Economy Cycle (Includes Harsh Semiconductor Recessions)
+        const MARKET_PHASES = [
+            { id: 'normal', name: '안정기', icon: '⚖️', mult: 1.0, billMult: 1.0, dur: 45, color: 'text-sky-300', border: 'border-sky-400/40', desc: '평시 시장 수요 (수익 ×1.0)' },
+            { id: 'boom', name: 'AI 슈퍼사이클 호황', icon: '📈', mult: 1.4, billMult: 1.15, dur: 38, color: 'text-emerald-300', border: 'border-emerald-400/50', desc: '수요 폭증! (수익 ×1.4 · 전력비 ×1.15)' },
+            { id: 'recession', name: '반도체 불황기', icon: '📉', mult: 0.55, billMult: 1.25, dur: 42, color: 'text-amber-300', border: 'border-amber-400/60', desc: '재고 과잉 & 단가 급락 (수익 ×0.55 · 원자재 ×1.25)' },
+            { id: 'slump', name: '글로벌 극심한 침체', icon: '🥶', mult: 0.35, billMult: 1.4, dur: 32, color: 'text-rose-400', border: 'border-rose-500/70', desc: '최악의 불황! (수익 ×0.35 · 전기/원자재 ×1.4)' }
+        ];
+
+        // Robust Cookie-Based Save System (URL-Safe Base64 + 2400B Chunking + Fallbacks)
         const CookieSaveSystem = (() => {
-            const CHUNK_SIZE = 3500;
+            const CHUNK_SIZE = 2400;
             const MAX_AGE_SEC = 60 * 60 * 24 * 365;
-            let usingFallback = false;
+            let mode = 'cookie';
+            let lastSavedAt = null;
 
+            function _cookieAttrs(maxAgeSec) {
+                const exp = new Date(Date.now() + maxAgeSec * 1000).toUTCString();
+                const isHttps = location.protocol === 'https:';
+                const inIframe = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+                const sameSite = (isHttps && inIframe) ? 'SameSite=None; Secure' : 'SameSite=Lax';
+                return `expires=${exp}; max-age=${maxAgeSec}; path=/; ${sameSite}`;
+            }
             function _setCookie(name, value, maxAgeSec) {
-                try {
-                    document.cookie = `${name}=${encodeURIComponent(value)}; max-age=${maxAgeSec}; path=/; SameSite=Lax`;
-                } catch (e) {}
+                try { document.cookie = `${name}=${value}; ${_cookieAttrs(maxAgeSec)}`; } catch (e) {}
             }
             function _getCookie(name) {
                 try {
@@ -497,7 +596,7 @@
                     const parts = document.cookie ? document.cookie.split(';') : [];
                     for (let i = 0; i < parts.length; i++) {
                         const c = parts[i].trim();
-                        if (c.indexOf(prefix) === 0) return decodeURIComponent(c.slice(prefix.length));
+                        if (c.indexOf(prefix) === 0) return c.slice(prefix.length);
                     }
                 } catch (e) {}
                 return null;
@@ -505,29 +604,54 @@
             function _clearChunks(prefix) {
                 const prevMeta = _getCookie(`${prefix}_meta`);
                 const count = prevMeta ? Math.max(0, parseInt(prevMeta, 10) || 0) : 0;
-                const limit = Math.max(count, 10);
+                const limit = Math.max(count, 12);
                 for (let i = 0; i < limit; i++) _setCookie(`${prefix}_${i}`, '', 0);
                 _setCookie(`${prefix}_meta`, '', 0);
             }
-            function _encodeBase64Utf8(str) {
+            function _toUrlSafeB64(str) {
                 const bytes = new TextEncoder().encode(str);
                 let bin = '';
                 for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-                return btoa(bin);
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
             }
-            function _decodeBase64Utf8(b64) {
-                const bin = atob(b64);
+            function _fromUrlSafeB64(b64) {
+                let s = b64.replace(/-/g, '+').replace(/_/g, '/');
+                while (s.length % 4) s += '=';
+                const bin = atob(s);
                 const bytes = new Uint8Array(bin.length);
                 for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
                 return new TextDecoder().decode(bytes);
             }
+            function _readCookieKey(key) {
+                try {
+                    const meta = _getCookie(`${key}_meta`);
+                    if (!meta) return null;
+                    const count = parseInt(meta, 10) || 0;
+                    if (count <= 0) return null;
+                    let encoded = '';
+                    for (let i = 0; i < count; i++) {
+                        const part = _getCookie(`${key}_${i}`);
+                        if (part === null) return null;
+                        encoded += part;
+                    }
+                    try {
+                        return JSON.parse(_fromUrlSafeB64(encoded));
+                    } catch (e) {
+                        return JSON.parse(_fromUrlSafeB64(decodeURIComponent(encoded)));
+                    }
+                } catch (e) {
+                    return null;
+                }
+            }
 
             return Object.freeze({
-                isFallback() { return usingFallback; },
+                getMode() { return mode; },
+                getLastSavedAt() { return lastSavedAt; },
                 save(key, obj) {
                     const json = JSON.stringify(obj);
+                    let cookieOk = false;
                     try {
-                        const encoded = _encodeBase64Utf8(json);
+                        const encoded = _toUrlSafeB64(json);
                         const prevCount = parseInt(_getCookie(`${key}_meta`) || '0', 10) || 0;
                         const totalChunks = Math.max(1, Math.ceil(encoded.length / CHUNK_SIZE));
                         for (let i = 0; i < totalChunks; i++) {
@@ -536,91 +660,51 @@
                         for (let i = totalChunks; i < prevCount; i++) _setCookie(`${key}_${i}`, '', 0);
                         _setCookie(`${key}_meta`, String(totalChunks), MAX_AGE_SEC);
                         if (_getCookie(`${key}_meta`) === String(totalChunks) && _getCookie(`${key}_0`) !== null) {
-                            usingFallback = false;
-                            return true;
+                            cookieOk = true;
                         }
                     } catch (e) {}
-                    usingFallback = true;
-                    try { window.localStorage.setItem(key, json); } catch (e) {}
-                    return false;
+
+                    let localOk = false;
+                    try { window.localStorage.setItem(key, json); localOk = true; } catch (e) {}
+                    try { window.name = `ST3D:${json}`; } catch (e) {}
+
+                    mode = cookieOk ? 'cookie' : (localOk ? 'local' : 'memory');
+                    lastSavedAt = new Date();
+                    return cookieOk || localOk;
                 },
                 load(key) {
-                    try {
-                        const meta = _getCookie(`${key}_meta`);
-                        if (meta) {
-                            const count = parseInt(meta, 10) || 0;
-                            let encoded = '';
-                            let ok = count > 0;
-                            for (let i = 0; i < count; i++) {
-                                const part = _getCookie(`${key}_${i}`);
-                                if (part === null) { ok = false; break; }
-                                encoded += part;
+                    const keysToTry = [key].concat(LEGACY_KEYS);
+                    for (const k of keysToTry) {
+                        const fromCookie = _readCookieKey(k);
+                        if (fromCookie) { mode = 'cookie'; return fromCookie; }
+                    }
+                    for (const k of keysToTry) {
+                        try {
+                            const ls = window.localStorage.getItem(k);
+                            if (ls) {
+                                const parsed = JSON.parse(ls);
+                                mode = 'local';
+                                this.save(key, parsed);
+                                return parsed;
                             }
-                            if (ok) { usingFallback = false; return JSON.parse(_decodeBase64Utf8(encoded)); }
-                        }
-                    } catch (e) {}
+                        } catch (e) {}
+                    }
                     try {
-                        const legacy = window.localStorage.getItem(key);
-                        if (legacy) {
-                            const parsed = JSON.parse(legacy);
-                            this.save(key, parsed);
+                        if (window.name && window.name.indexOf('ST3D:') === 0) {
+                            const parsed = JSON.parse(window.name.slice(5));
+                            mode = 'memory';
                             return parsed;
                         }
                     } catch (e) {}
                     return null;
                 },
                 clear(key) {
-                    _clearChunks(key);
-                    try { window.localStorage.removeItem(key); } catch (e) {}
-                }
-            });
-        })();
-
-        // Base64 Vault + AES-256-GCM Security Module (PIN: 1687 -> 'a5VX9g==')
-        const FabPaySecurity = (() => {
-            const _VAULT_B64 = 'a5VX9g==';
-            const _MASK = [0x5A, 0xA3, 0x6F, 0xC1];
-
-            function _decodeVault() {
-                const raw = atob(_VAULT_B64);
-                let out = '';
-                for (let i = 0; i < raw.length; i++) {
-                    out += String.fromCharCode(raw.charCodeAt(i) ^ _MASK[i % _MASK.length]);
-                }
-                return out;
-            }
-            function _timingSafeEq(a, b) {
-                if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-                let diff = 0;
-                for (let i = 0; i < a.length; i++) diff |= (a.charCodeAt(i) ^ b.charCodeAt(i));
-                return diff === 0;
-            }
-            async function _aesSealVerify(pin) {
-                try {
-                    if (!window.crypto || !window.crypto.subtle) return true;
-                    const enc = new TextEncoder();
-                    const keyMat = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveKey']);
-                    const key = await crypto.subtle.deriveKey(
-                        { name: 'PBKDF2', salt: enc.encode('fabpay_aes_salt_v2'), iterations: 10000, hash: 'SHA-256' },
-                        keyMat,
-                        { name: 'AES-GCM', length: 256 },
-                        false,
-                        ['encrypt', 'decrypt']
-                    );
-                    const iv = crypto.getRandomValues(new Uint8Array(12));
-                    const cipher = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode('FABPAY_OK'));
-                    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, cipher);
-                    return new TextDecoder().decode(plain) === 'FABPAY_OK';
-                } catch (e) {
-                    return true;
-                }
-            }
-            return Object.freeze({
-                async verify(inputPin) {
-                    if (!/^\d{4}$/.test(inputPin)) return false;
-                    const ok = _timingSafeEq(inputPin, _decodeVault());
-                    if (!ok) return false;
-                    return await _aesSealVerify(inputPin);
+                    [key].concat(LEGACY_KEYS).forEach(k => {
+                        _clearChunks(k);
+                        try { window.localStorage.removeItem(k); } catch (e) {}
+                    });
+                    try { if (window.name && window.name.indexOf('ST3D:') === 0) window.name = ''; } catch (e) {}
+                    lastSavedAt = null;
                 }
             });
         })();
@@ -647,6 +731,11 @@
             const m = Math.floor(s / 60);
             const r = s % 60;
             return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+        }
+
+        function formatTimeHHMMSS(d) {
+            if (!d) return '';
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
         }
 
         function triggerHaptic(pattern) {
@@ -697,31 +786,81 @@
                 const base = grade === 'UR' ? 1200 : (grade === 'SSR' ? 980 : 720);
                 this.tone(110, 0.35, 'sawtooth', 0.11, 0);
                 [0, 0.03, 0.07, 0.12].forEach((d, i) => this.tone(base + i * 260, 0.14, 'triangle', 0.06, d));
+            },
+            endingFanfare() {
+                const notes = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.51, 1567.98];
+                notes.forEach((f, i) => this.tone(f, i === notes.length - 1 ? 0.65 : 0.18, 'triangle', 0.09, i * 0.11));
             }
         };
 
         // ============================================================
-        // 2. Game Data Tables
+        // 2. Game Data Tables (Expanded Quests & Gem Export Contracts)
         // ============================================================
         const FACILITIES = [
-            { id: 'wafer', name: '실리콘 웨이퍼 랩', icon: '💿', baseCost: 150, costMult: 1.42, baseCps: 12, upkeep: 2, color: '#0284c7', pos: [-9, -4] },
-            { id: 'photo', name: 'EUV 노광 클린룸', icon: '🔬', baseCost: 900, costMult: 1.45, baseCps: 65, upkeep: 12, color: '#6366f1', pos: [-3, -4], laser: true },
-            { id: 'etch', name: '플라즈마 식각 라인', icon: '⚡', baseCost: 4800, costMult: 1.48, baseCps: 310, upkeep: 58, color: '#8b5cf6', pos: [3, -4] },
-            { id: 'pack', name: 'HBM 패키징 허브', icon: '🧩', baseCost: 24000, costMult: 1.50, baseCps: 1450, upkeep: 260, color: '#ec4899', pos: [9, -4] },
-            { id: 'rnd', name: '양자 R&D 센터', icon: '🧠', baseCost: 120000, costMult: 1.52, baseCps: 6800, upkeep: 1100, color: '#14b8a6', pos: [-6, 4] },
-            { id: 'ai_fab', name: 'AI 자동화 메가팹', icon: '🏭', baseCost: 650000, costMult: 1.55, baseCps: 34000, upkeep: 5200, color: '#f59e0b', pos: [6, 4], laser: true },
-            { id: 'gem_lab', name: '보석 가공소 (CVD 다이아 랩)', icon: '💎', baseCost: 500000, costMult: 3.4, baseCps: 0, upkeep: 0, color: '#06b6d4', pos: [0, 4], isGemLab: true }
+            { id: 'wafer', name: '실리콘 웨이퍼 랩', icon: '💿', baseCost: 180, costMult: 1.45, baseCps: 12, upkeep: 3, color: '#0284c7', pos: [-9, -4] },
+            { id: 'photo', name: 'EUV 노광 클린룸', icon: '🔬', baseCost: 1100, costMult: 1.48, baseCps: 65, upkeep: 16, color: '#6366f1', pos: [-3, -4], laser: true },
+            { id: 'etch', name: '플라즈마 식각 라인', icon: '⚡', baseCost: 5800, costMult: 1.50, baseCps: 310, upkeep: 78, color: '#8b5cf6', pos: [3, -4] },
+            { id: 'pack', name: 'HBM 패키징 허브', icon: '🧩', baseCost: 29000, costMult: 1.52, baseCps: 1450, upkeep: 350, color: '#ec4899', pos: [9, -4] },
+            { id: 'rnd', name: '양자 R&D 센터', icon: '🧠', baseCost: 145000, costMult: 1.55, baseCps: 6800, upkeep: 1500, color: '#14b8a6', pos: [-6, 4] },
+            { id: 'ai_fab', name: 'AI 자동화 메가팹', icon: '🏭', baseCost: 780000, costMult: 1.58, baseCps: 34000, upkeep: 7200, color: '#f59e0b', pos: [6, 4], laser: true },
+            { id: 'gem_lab', name: '보석 가공소 (CVD 다이아 랩)', icon: '💎', baseCost: 350000, costMult: 3.1, baseCps: 0, upkeep: 0, color: '#06b6d4', pos: [0, 4], isGemLab: true }
         ];
 
         const PROCESS_NODES = [
             { name: '180nm', mult: 1, cost: 0, minTotalLv: 0 },
-            { name: '90nm', mult: 2.5, cost: 6000, minTotalLv: 8 },
-            { name: '45nm', mult: 6, cost: 38000, minTotalLv: 16 },
-            { name: '22nm', mult: 16, cost: 220000, minTotalLv: 26 },
-            { name: '14nm', mult: 45, cost: 1400000, minTotalLv: 38 },
-            { name: '7nm EUV', mult: 130, cost: 9500000, minTotalLv: 52 },
-            { name: '3nm GAA', mult: 400, cost: 68000000, minTotalLv: 68 },
-            { name: '1.4nm', mult: 1300, cost: 520000000, minTotalLv: 85 }
+            { name: '90nm', mult: 3.2, cost: 18000, minTotalLv: 10 },
+            { name: '45nm', mult: 10, cost: 140000, minTotalLv: 24 },
+            { name: '28nm', mult: 32, cost: 1100000, minTotalLv: 42 },
+            { name: '14nm', mult: 105, cost: 9500000, minTotalLv: 65 },
+            { name: '7nm EUV', mult: 360, cost: 85000000, minTotalLv: 95 },
+            { name: '3nm GAA', mult: 1300, cost: 780000000, minTotalLv: 130 },
+            { name: '1.4nm 궤도', mult: 5000, cost: 7500000000, minTotalLv: 175 }
+        ];
+
+        // 28 Milestone Quests with Generous Gem & Ticket Rewards
+        const QUEST_DEFS = [
+            // Facility Growth
+            { id: 'q_lv10', cat: '시설', title: '총 생산 시설 레벨 10 달성', target: 10, rewardGems: 500, rewardTickets: 1, rewardCash: 6000, getVal: () => getTotalFacilityLevel() },
+            { id: 'q_lv35', cat: '시설', title: '총 생산 시설 레벨 35 달성', target: 35, rewardGems: 1000, rewardTickets: 2, rewardCash: 55000, getVal: () => getTotalFacilityLevel() },
+            { id: 'q_lv90', cat: '시설', title: '총 생산 시설 레벨 90 달성', target: 90, rewardGems: 2000, rewardTickets: 4, rewardCash: 500000, getVal: () => getTotalFacilityLevel() },
+            { id: 'q_lv250', cat: '시설', title: '총 생산 시설 레벨 250 달성', target: 250, rewardGems: 4000, rewardTickets: 6, rewardCash: 10000000, getVal: () => getTotalFacilityLevel() },
+            { id: 'q_lv500', cat: '시설', title: '총 생산 시설 레벨 500 달성', target: 500, rewardGems: 6500, rewardTickets: 10, rewardCash: 120000000, getVal: () => getTotalFacilityLevel() },
+            { id: 'q_lv800', cat: '시설', title: '총 생산 시설 레벨 800 달성', target: 800, rewardGems: 10000, rewardTickets: 15, rewardCash: 800000000, getVal: () => getTotalFacilityLevel() },
+            // Process Nodes
+            { id: 'q_node1', cat: '공정', title: '90nm 미세 공정 돌파', target: 1, rewardGems: 600, rewardTickets: 1, rewardCash: 18000, getVal: s => s.processIdx || 0 },
+            { id: 'q_node2', cat: '공정', title: '45nm 미세 공정 돌파', target: 2, rewardGems: 1200, rewardTickets: 2, rewardCash: 95000, getVal: s => s.processIdx || 0 },
+            { id: 'q_node4', cat: '공정', title: '14nm 핀펫 공정 돌파', target: 4, rewardGems: 2600, rewardTickets: 4, rewardCash: 2200000, getVal: s => s.processIdx || 0 },
+            { id: 'q_node6', cat: '공정', title: '3nm GAA 공정 돌파', target: 6, rewardGems: 5500, rewardTickets: 8, rewardCash: 80000000, getVal: s => s.processIdx || 0 },
+            { id: 'q_node7', cat: '공정', title: '1.4nm 우주 궤도 공정 돌파', target: 7, rewardGems: 9000, rewardTickets: 12, rewardCash: 500000000, getVal: s => s.processIdx || 0 },
+            // Gacha & Roster
+            { id: 'q_pull10', cat: '채용', title: '캐릭터 10회 채용', target: 10, rewardGems: 750, rewardTickets: 1, rewardCash: 15000, getVal: s => s.gacha.totalPulls || 0 },
+            { id: 'q_pull60', cat: '채용', title: '캐릭터 60회 채용', target: 60, rewardGems: 2200, rewardTickets: 3, rewardCash: 220000, getVal: s => s.gacha.totalPulls || 0 },
+            { id: 'q_pull200', cat: '채용', title: '캐릭터 200회 채용 (천장 도전)', target: 200, rewardGems: 5500, rewardTickets: 10, rewardCash: 4000000, getVal: s => s.gacha.totalPulls || 0 },
+            { id: 'q_pull500', cat: '채용', title: '캐릭터 500회 대량 채용', target: 500, rewardGems: 12000, rewardTickets: 20, rewardCash: 50000000, getVal: s => s.gacha.totalPulls || 0 },
+            { id: 'q_char8', cat: '도감', title: '고유 캐릭터 8명 수집', target: 8, rewardGems: 1100, rewardTickets: 2, rewardCash: 60000, getVal: () => getOwnedCharCount() },
+            { id: 'q_char16', cat: '도감', title: '고유 캐릭터 16명 수집', target: 16, rewardGems: 3000, rewardTickets: 6, rewardCash: 2000000, getVal: () => getOwnedCharCount() },
+            { id: 'q_char22', cat: '도감', title: '고유 캐릭터 22명 수집', target: 22, rewardGems: 7500, rewardTickets: 12, rewardCash: 40000000, getVal: () => getOwnedCharCount() },
+            // Core Enhancement
+            { id: 'q_enh5', cat: '강화', title: 'EUV 코어 +5 달성', target: 5, rewardGems: 900, rewardTickets: 2, rewardCash: 45000, getVal: s => s.coreLevel || 0 },
+            { id: 'q_enh10', cat: '강화', title: 'EUV 코어 +10 달성', target: 10, rewardGems: 3000, rewardTickets: 5, rewardCash: 1800000, getVal: s => s.coreLevel || 0 },
+            { id: 'q_enh15', cat: '강화', title: 'EUV 코어 최대 +15 달성', target: 15, rewardGems: 10000, rewardTickets: 15, rewardCash: 100000000, getVal: s => s.coreLevel || 0 },
+            // Diamond Lab & Satellite
+            { id: 'q_gem10', cat: '보석', title: '보석 가공소 Lv.10 점프', target: 10, rewardGems: 1500, rewardTickets: 2, rewardCash: 180000, getVal: s => s.levels.gem_lab || 1 },
+            { id: 'q_gem100', cat: '보석', title: '보석 가공소 Lv.100 (1초당 1보석)', target: 100, rewardGems: 6000, rewardTickets: 10, rewardCash: 30000000, getVal: s => s.levels.gem_lab || 1 },
+            { id: 'q_sat3', cat: '위성', title: '궤도 보석 위성 3회 수신', target: 3, rewardGems: 1200, rewardTickets: 2, rewardCash: 60000, getVal: s => s.satClaims || 0 },
+            // Economy Survival & Export
+            { id: 'q_export3', cat: '납품', title: '웨이퍼 다이아 납품 계약 3회 체결', target: 3, rewardGems: 1500, rewardTickets: 3, rewardCash: 120000, getVal: s => s.exportCount || 0 },
+            { id: 'q_bill3', cat: '경제', title: '전기세·원자재비 3회 성실 납부', target: 3, rewardGems: 1200, rewardTickets: 2, rewardCash: 80000, getVal: s => s.billsPaid || 0 },
+            { id: 'q_rec2', cat: '불황', title: '반도체 불황기 2회 극복 생존', target: 2, rewardGems: 2000, rewardTickets: 4, rewardCash: 250000, getVal: s => s.recessionsSurvived || 0 },
+            { id: 'q_maint3', cat: '점검', title: '긴급 수율 점검 3회 완료', target: 3, rewardGems: 800, rewardTickets: 1, rewardCash: 50000, getVal: s => s.maintCount || 0 }
+        ];
+
+        // Repeatable Wafer-to-Gem Export Contracts (4 Tiers — Strong Cash -> Gem Income)
+        const GEM_EXPORT_TIERS = [
+            { id: 'exp_s', name: '소형 웨이퍼 수출 계약', icon: '📦', baseCost: 15000, scale: 1.26, gems: 450, tickets: 0, desc: '자금으로 즉시 다이아 450개 수급' },
+            { id: 'exp_m', name: '글로벌 파운드리 대량 납품', icon: '🚢', baseCost: 220000, scale: 1.30, gems: 2000, tickets: 2, desc: '다이아 2,000개 + 티켓 2장' },
+            { id: 'exp_l', name: '하이퍼 AI 메가팹 독점 수출', icon: '🚀', baseCost: 4200000, scale: 1.35, gems: 9000, tickets: 6, desc: '60연차 분량 다이아 9,000개 + 티켓 6장' },
+            { id: 'exp_xl', name: '궤도 엘리베이터 양자칩 납품', icon: '🛰️', baseCost: 95000000, scale: 1.40, gems: 30000, tickets: 20, desc: '풀천장(200뽑) 분량 💎30,000 + 🎫20' }
         ];
 
         const STAFF_POOL = [
@@ -789,14 +928,6 @@
             { name: '하이닉스-메가HBM', tier: '실버', score: 1200000 }
         ];
 
-        const QUEST_DEFS = [
-            { id: 'q_lv10', title: '총 생산 시설 레벨 10 달성', target: 10, rewardGems: 300, rewardCash: 5000, getVal: s => getTotalFacilityLevel() },
-            { id: 'q_pull10', title: '캐릭터 10회 채용', target: 10, rewardGems: 450, rewardCash: 12000, getVal: s => s.gacha.totalPulls || 0 },
-            { id: 'q_enh5', title: 'EUV 코어 +5 달성', target: 5, rewardGems: 600, rewardCash: 35000, getVal: s => s.coreLevel || 0 },
-            { id: 'q_node2', title: '45nm 공정 돌파', target: 2, rewardGems: 900, rewardCash: 80000, getVal: s => s.processIdx || 0 },
-            { id: 'q_gem10', title: '보석 가공소 Lv.10 점프', target: 10, rewardGems: 1200, rewardCash: 150000, getVal: s => s.levels.gem_lab || 1 }
-        ];
-
         const ENHANCE_TABLE = Array.from({ length: 15 }, (_, lv) => {
             if (lv < 4) return { cost: Math.floor(800 * Math.pow(2.1, lv)), success: 90 - lv * 8, keep: 10 + lv * 8, destroy: 0 };
             return {
@@ -807,29 +938,8 @@
             };
         });
 
-        const FAB_TIERS = [
-            { name: '브론즈', min: 0, rate: 0.02, color: 'bg-amber-700 text-white' },
-            { name: '실버', min: 30000, rate: 0.035, color: 'bg-slate-300 text-slate-900' },
-            { name: '골드', min: 100000, rate: 0.05, color: 'bg-amber-400 text-slate-950' },
-            { name: '플래티넘', min: 300000, rate: 0.08, color: 'bg-cyan-400 text-slate-950' }
-        ];
-
-        const SHOP_PACKAGES = [
-            { id: 'pk_gem_s', name: '스타터 다이아 팩', icon: '💎', price: 3300, gems: 1500, bonusText: '다이아 1,500개 즉시 지급' },
-            { id: 'pk_gem_l', name: '고래 다이아 볼트', icon: '👑', price: 33000, gems: 18000, bonusText: '다이아 18,000개 (보너스 +20%)' },
-            { id: 'pk_scroll', name: '코어 파괴 방지권 팩', icon: '🛡️', price: 11000, scrolls: 2, gems: 2000, bonusText: '사전 파괴 방지권 2장 + 다이아 2,000' },
-            { id: 'pk_boost', name: '오버드라이브 부스터', icon: '⚡', price: 5500, boostMult: 3, boostSec: 300, timeSkipSec: 600, bonusText: '5분간 수익 3배 + 10분 즉시 수익' }
-        ];
-
-        const EXCHANGE_ITEMS = [
-            { id: 'ex_ticket1', name: '채용 티켓 1장', icon: '🎫', costPts: 300, desc: '단일 채용 1회권' },
-            { id: 'ex_ticket10', name: '채용 티켓 10장', icon: '🎟️', costPts: 2500, desc: '10연차 채용권' },
-            { id: 'ex_scroll', name: '코어 파괴 방지권', icon: '🛡️', costPts: 4000, desc: '강화 전 적용 시 파괴 방지' },
-            { id: 'ex_boost', name: '수익 2배 부스트(3분)', icon: '🚀', costPts: 1500, desc: '180초간 전체 수익 2배' }
-        ];
-
         // ============================================================
-        // 3. Game State & Cookie Save / Load
+        // 3. Game State, Save / Load & Grand Ending Progress
         // ============================================================
         function createDefaultState() {
             return {
@@ -840,82 +950,278 @@
                 processIdx: 0,
                 levels: { wafer: 1, photo: 0, etch: 0, pack: 0, rnd: 0, ai_fab: 0, gem_lab: 1 },
                 gemProgressSec: 0,
+                gemOverdriveRem: 0,
+                gemOverdriveCd: 0,
+                satTimer: 0,
+                satClaims: 0,
+                marketPhaseIdx: 0,
+                marketTimer: MARKET_PHASES[0].dur,
+                billTimer: BILL_CYCLE_SEC,
+                billsPaid: 0,
+                recessionsSurvived: 0,
+                powerPenaltyRem: 0,
+                exportCount: 0,
+                exportTierCounts: { exp_s: 0, exp_m: 0, exp_l: 0, exp_xl: 0 },
+                maintCount: 0,
                 yieldStability: 100,
                 coreLevel: 0,
-                recoveryScrolls: 1,
+                recoveryScrolls: 2,
                 artifacts: {},
                 gacha: { banner: 'pickup', pickupPity: 0, stdPity: 0, pickupGuaranteed: false, totalPulls: 0, beginnerFreeUsed: false },
                 quests: { claimed: {} },
-                fabPay: { totalSpent: 0, balance: 0 },
-                boostMult: 1,
-                boostRemaining: 0,
-                hapticEnabled: true,
-                pinFails: 0,
-                pinLockUntil: 0
+                playSeconds: 0,
+                endingCleared: false,
+                hapticEnabled: true
             };
         }
 
         let state = createDefaultState();
         let activeTab = 'campus';
-        let shopSubTab = 'packs';
         let selectedFacilityId = null;
         let useEnhanceProtect = false;
         let activeEvent = null;
-        let eventCooldown = 35;
-        let pinInput = '';
-        let pinLockTimer = null;
-        let currentCheckoutPack = null;
+        let eventCooldown = 30;
         let gachaSession = null;
         let lastWhaleURResults = [];
         let currentDetailItem = null;
         let detailShowSilhouette = false;
+        let endingSpaceActive = false;
+        let endingSpaceState = { stars: [], exhaust: [], rocketY: 0, t: 0 };
 
-        function updateSaveModeBadge() {
+        function updateSaveModeBadge(pulse = false) {
             const el = document.getElementById('hud-save-mode');
             if (!el) return;
-            if (CookieSaveSystem.isFallback()) {
-                el.textContent = '💾 폴백';
-                el.title = '브라우저 쿠키 제한(file:// 등)으로 localStorage에 임시 저장 중';
+            const mode = CookieSaveSystem.getMode();
+            const ts = formatTimeHHMMSS(CookieSaveSystem.getLastSavedAt());
+            if (mode === 'cookie') {
+                el.textContent = ts ? `🍪 저장됨 ${ts}` : '🍪 쿠키저장';
+                el.title = '브라우저 쿠키에 10초마다 자동저장 (클릭하여 즉시 저장)';
+            } else if (mode === 'local') {
+                el.textContent = ts ? `💾 로컬 ${ts}` : '💾 로컬저장';
+                el.title = '쿠키 제한 환경으로 localStorage에 10초마다 자동저장';
             } else {
-                el.textContent = '🍪 쿠키';
-                el.title = '브라우저 쿠키에 안전하게 저장 중 (365일 유지)';
+                el.textContent = ts ? `⚡ 임시 ${ts}` : '⚡ 임시저장';
+                el.title = '브라우저 저장소 제한으로 세션 메모리에 보관 중';
+            }
+            if (pulse) {
+                el.classList.remove('save-pulse');
+                void el.offsetWidth;
+                el.classList.add('save-pulse');
             }
         }
 
         function loadGame() {
             try {
                 const parsed = CookieSaveSystem.load(SAVE_KEY);
-                if (!parsed) return;
+                if (!parsed) { updateSaveModeBadge(false); return; }
                 const def = createDefaultState();
                 state = Object.assign({}, def, parsed);
                 state.levels = Object.assign({}, def.levels, parsed.levels || {});
                 state.gacha = Object.assign({}, def.gacha, parsed.gacha || {});
                 state.quests = Object.assign({}, def.quests, parsed.quests || {});
                 state.quests.claimed = Object.assign({}, (parsed.quests && parsed.quests.claimed) || {});
-                state.fabPay = Object.assign({}, def.fabPay, parsed.fabPay || {});
+                state.exportTierCounts = Object.assign({}, def.exportTierCounts, parsed.exportTierCounts || {});
                 state.artifacts = Object.assign({}, parsed.artifacts || {});
             } catch (e) {
                 state = createDefaultState();
             }
-            updateSaveModeBadge();
+            updateSaveModeBadge(false);
         }
 
-        function saveGame() {
+        function saveGame(showPulse = false) {
             CookieSaveSystem.save(SAVE_KEY, state);
-            updateSaveModeBadge();
+            updateSaveModeBadge(showPulse);
         }
 
-        // ============================================================
-        // 4. Economy, Anti-Inflation Level Cap & Diamond Lab (Max Lv.200 = 5/s)
-        // ============================================================
-        function getFabTier() {
-            let tier = FAB_TIERS[0];
-            for (const t of FAB_TIERS) {
-                if ((state.fabPay.totalSpent || 0) >= t.min) tier = t;
+        function getOwnedCharCount() {
+            return STAFF_POOL.filter(a => (state.artifacts[a.id] || 0) > 0).length;
+        }
+
+        function getEndingProgress() {
+            const totalChars = STAFF_POOL.length;
+            const ownedChars = getOwnedCharCount();
+
+            const prodFacs = FACILITIES.filter(f => !f.isGemLab);
+            const maxedProd = prodFacs.filter(f => (state.levels[f.id] || 0) >= FACILITY_HARD_CAP).length;
+            const prodLvSum = prodFacs.reduce((s, f) => s + Math.min(FACILITY_HARD_CAP, state.levels[f.id] || 0), 0);
+            const prodLvMax = prodFacs.length * FACILITY_HARD_CAP;
+
+            const gemLv = Math.min(DIAMOND_LAB_MAX_LV, state.levels.gem_lab || 1);
+            const gemMaxed = gemLv >= DIAMOND_LAB_MAX_LV;
+
+            const totalMaxedFacs = maxedProd + (gemMaxed ? 1 : 0);
+            const charRatio = ownedChars / totalChars;
+            const levelRatio = (prodLvSum + gemLv) / (prodLvMax + DIAMOND_LAB_MAX_LV);
+            const overallPct = Math.min(100, Math.floor((charRatio * 0.5 + levelRatio * 0.5) * 100));
+
+            const isComplete = (ownedChars >= totalChars) && (maxedProd >= prodFacs.length) && gemMaxed;
+            return {
+                ownedChars, totalChars,
+                maxedProd, totalProd: prodFacs.length,
+                gemLv, gemMaxed,
+                totalMaxedFacs, totalFacs: FACILITIES.length,
+                overallPct,
+                isComplete
+            };
+        }
+
+        function checkAndTriggerEnding() {
+            if (state.endingCleared) return;
+            const prog = getEndingProgress();
+            if (prog.isComplete) {
+                state.endingCleared = true;
+                saveGame(true);
+                openEndingOverlay();
             }
-            return tier;
         }
 
+        function openEndingOverlay() {
+            const ov = document.getElementById('ending-overlay');
+            if (!ov) return;
+            closeModal();
+            hideShared3DOverlay();
+
+            const urRow = document.getElementById('ending-ur-row');
+            if (urRow) {
+                const urs = STAFF_POOL.filter(a => a.grade === 'UR');
+                urRow.innerHTML = urs.map(u => `
+                    <div class="rounded-2xl border-2 border-amber-300/80 bg-slate-900 overflow-hidden shadow-lg">
+                        <img src="${generateCharacterPortrait(u)}" class="w-full aspect-[3/4] object-cover" />
+                        <div class="py-1 px-1 text-[10px] font-black text-amber-200 truncate">${u.name}</div>
+                    </div>
+                `).join('');
+            }
+
+            const statsEl = document.getElementById('ending-stats');
+            if (statsEl) {
+                const mins = Math.floor((state.playSeconds || 0) / 60);
+                const secs = Math.floor((state.playSeconds || 0) % 60);
+                statsEl.innerHTML = `
+                    <div class="bg-white/10 rounded-2xl p-2.5">
+                        <div class="text-[10px] text-slate-400 font-bold">누적 총 매출</div>
+                        <div class="text-sm font-black text-emerald-300 mt-0.5">₩${formatNum(state.totalEarned)}</div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5">
+                        <div class="text-[10px] text-slate-400 font-bold">도달 공정</div>
+                        <div class="text-sm font-black text-sky-300 mt-0.5">${getProcessNodeInfo(state.processIdx).name}</div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5">
+                        <div class="text-[10px] text-slate-400 font-bold">총 채용 / 코어</div>
+                        <div class="text-sm font-black text-pink-300 mt-0.5">${state.gacha.totalPulls}회 · +${state.coreLevel}</div>
+                    </div>
+                    <div class="bg-white/10 rounded-2xl p-2.5">
+                        <div class="text-[10px] text-slate-400 font-bold">총 경영 시간</div>
+                        <div class="text-sm font-black text-amber-300 mt-0.5">${mins}분 ${secs}초</div>
+                    </div>
+                `;
+            }
+
+            ov.classList.remove('hidden');
+            SoundFX.endingFanfare();
+            triggerHaptic([60, 40, 80, 40, 140]);
+            startEndingSpaceScene();
+        }
+
+        function startEndingSpaceScene() {
+            const c = document.getElementById('ending-space-canvas');
+            if (!c) return;
+            c.width = window.innerWidth;
+            c.height = window.innerHeight;
+            endingSpaceState = {
+                t: 0,
+                rocketY: c.height * 0.92,
+                stars: Array.from({ length: 160 }, () => ({
+                    x: Math.random() * c.width,
+                    y: Math.random() * c.height,
+                    r: 0.8 + Math.random() * 2.2,
+                    vy: 25 + Math.random() * 140,
+                    alpha: 0.35 + Math.random() * 0.65
+                })),
+                exhaust: []
+            };
+            endingSpaceActive = true;
+        }
+
+        function updateEndingSpaceScene(dt) {
+            if (!endingSpaceActive) return;
+            const c = document.getElementById('ending-space-canvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            const W = c.width, H = c.height;
+            endingSpaceState.t += dt;
+
+            // Deep Space Nebula Backdrop
+            const bg = ctx.createLinearGradient(0, 0, 0, H);
+            bg.addColorStop(0, '#020617');
+            bg.addColorStop(0.6, '#0f172a');
+            bg.addColorStop(1, '#1e1b4b');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // Earth Horizon Glow at Bottom
+            const earth = ctx.createRadialGradient(W * 0.5, H * 1.45, H * 0.35, W * 0.5, H * 1.45, H * 0.72);
+            earth.addColorStop(0, '#0284c7');
+            earth.addColorStop(0.45, '#38bdf866');
+            earth.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = earth;
+            ctx.fillRect(0, 0, W, H);
+
+            // Warp Starfield
+            endingSpaceState.stars.forEach(s => {
+                s.y += s.vy * dt;
+                if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+                ctx.fillStyle = `rgba(224, 242, 254, ${s.alpha})`;
+                ctx.fillRect(s.x, s.y, s.r, s.r * (1 + s.vy * 0.03));
+            });
+
+            // Launching Orbital Fab Rocket Silhouette on Left/Right Sides
+            const targetY = H * 0.24 + Math.sin(endingSpaceState.t * 1.8) * 14;
+            endingSpaceState.rocketY += (targetY - endingSpaceState.rocketY) * Math.min(1, dt * 1.1);
+            const rx = W * 0.14;
+            const ry = endingSpaceState.rocketY;
+
+            // Exhaust Particles
+            for (let k = 0; k < 3; k++) {
+                endingSpaceState.exhaust.push({
+                    x: rx + (Math.random() - 0.5) * 14,
+                    y: ry + 42,
+                    vx: (Math.random() - 0.5) * 28,
+                    vy: 140 + Math.random() * 110,
+                    life: 1.0,
+                    r: 4 + Math.random() * 7
+                });
+            }
+            for (let i = endingSpaceState.exhaust.length - 1; i >= 0; i--) {
+                const p = endingSpaceState.exhaust[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.life -= dt * 1.8;
+                if (p.life <= 0) { endingSpaceState.exhaust.splice(i, 1); continue; }
+                ctx.fillStyle = p.life > 0.5 ? `rgba(253, 224, 71, ${p.life})` : `rgba(56, 189, 248, ${p.life})`;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Draw Rocket Body
+            ctx.save();
+            ctx.translate(rx, ry);
+            ctx.fillStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(0, -48);
+            ctx.quadraticCurveTo(18, -16, 15, 36);
+            ctx.lineTo(-15, 36);
+            ctx.quadraticCurveTo(-18, -16, 0, -48);
+            ctx.fill();
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath(); ctx.arc(0, -8, 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.moveTo(-15, 16); ctx.lineTo(-28, 40); ctx.lineTo(-12, 36); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(15, 16); ctx.lineTo(28, 40); ctx.lineTo(12, 36); ctx.fill();
+            ctx.restore();
+        }
+
+        // ============================================================
+        // 4. Economy, Enhanced Gem Supply & Diamond Lab Overdrive
+        // ============================================================
         function getProcessNodeInfo(idx) {
             if (idx < PROCESS_NODES.length) return PROCESS_NODES[idx];
             const extra = idx - (PROCESS_NODES.length - 1);
@@ -928,7 +1234,6 @@
             };
         }
 
-        // Anti-inflation Facility Level Cap linked to Process Node
         function getFacilityMaxLevel(f) {
             if (f && f.isGemLab) return DIAMOND_LAB_MAX_LV;
             return Math.min(FACILITY_HARD_CAP, 15 + (state.processIdx || 0) * 15);
@@ -944,6 +1249,13 @@
             return Math.min(DIAMOND_LAB_MAX_LV, lv + DIAMOND_LAB_STEP);
         }
 
+        function getGemSpeedMult() {
+            let mult = 1;
+            if ((state.gemOverdriveRem || 0) > 0) mult *= 3;
+            if (activeEvent && activeEvent.gemMult) mult *= activeEvent.gemMult;
+            return mult;
+        }
+
         function getGemCycleSeconds(lv) {
             const cur = Math.max(1, Math.min(DIAMOND_LAB_MAX_LV, lv !== undefined ? lv : (state.levels.gem_lab || 1)));
             if (cur <= 1) return 60.0;
@@ -951,7 +1263,7 @@
                 const t = (cur - 1) / 99;
                 return Math.max(1.0, +(60 * Math.pow(1 / 60, t)).toFixed(2));
             }
-            const gemsPerSec = 1 + ((cur - 100) / 100) * 4; // Lv.100 = 1/s -> Lv.200 = 5/s
+            const gemsPerSec = 1 + ((cur - 100) / 100) * 4;
             return +(1 / gemsPerSec).toFixed(3);
         }
 
@@ -959,15 +1271,48 @@
             return +(1 / getGemCycleSeconds(lv)).toFixed(2);
         }
 
-        function getGemOutputPerCycle() {
-            return 1;
-        }
-
         function getDiamondLabUpgradeCost(lv) {
             const cur = lv !== undefined ? lv : (state.levels.gem_lab || 1);
             if (cur >= DIAMOND_LAB_MAX_LV) return Infinity;
             const tier = cur < DIAMOND_LAB_STEP ? 0 : Math.floor(cur / DIAMOND_LAB_STEP);
-            return Math.floor(500000 * Math.pow(3.4, tier));
+            return Math.floor(350000 * Math.pow(3.1, tier));
+        }
+
+        function getExportContractCost(tier) {
+            const cnt = (state.exportTierCounts && state.exportTierCounts[tier.id]) || 0;
+            return Math.floor(tier.baseCost * Math.pow(tier.scale, cnt));
+        }
+
+        function executeGemExport(tierId) {
+            const tier = GEM_EXPORT_TIERS.find(t => t.id === tierId);
+            if (!tier) return;
+            const cost = getExportContractCost(tier);
+            if (state.cash < cost) {
+                SoundFX.fail();
+                showToast(`납품 자금이 부족합니다! (₩${formatNum(cost)} 필요)`, 'rose');
+                return;
+            }
+            state.cash -= cost;
+            state.gems += tier.gems;
+            if (tier.tickets) state.tickets += tier.tickets;
+            state.exportCount = (state.exportCount || 0) + 1;
+            state.exportTierCounts[tier.id] = ((state.exportTierCounts && state.exportTierCounts[tier.id]) || 0) + 1;
+            SoundFX.cash();
+            triggerHaptic([25, 20, 40]);
+            showToast(`${tier.icon} 납품 완료! 💎+${tier.gems.toLocaleString()}${tier.tickets ? ` · 🎫+${tier.tickets}` : ''}`, 'cyan');
+            updateHUD();
+            if (activeTab === 'quests') renderModalContent();
+            saveGame(false);
+        }
+
+        function activateGemOverdrive() {
+            if ((state.gemOverdriveRem || 0) > 0 || (state.gemOverdriveCd || 0) > 0) return;
+            state.gemOverdriveRem = GEM_OVERDRIVE_DUR;
+            state.gemOverdriveCd = GEM_OVERDRIVE_CD;
+            SoundFX.fever();
+            triggerHaptic([30, 20, 60]);
+            showToast('⚡ 보석 가공소 오버드라이브 발동! 30초간 다이아 생산 3배!', 'cyan');
+            updateHUD();
         }
 
         function getFacilityCost(f) {
@@ -1002,17 +1347,70 @@
             return f.baseCps * (state.levels[f.id] || 0);
         }
 
+        function getMarketPhase() {
+            return MARKET_PHASES[state.marketPhaseIdx || 0] || MARKET_PHASES[0];
+        }
+
         function getUpkeepCps() {
-            return FACILITIES.filter(f => !f.isGemLab).reduce((s, f) => s + (f.upkeep || 0) * (state.levels[f.id] || 0), 0);
+            const m = getMarketPhase();
+            return FACILITIES.filter(f => !f.isGemLab).reduce((s, f) => s + (f.upkeep || 0) * (state.levels[f.id] || 0), 0) * (m.billMult || 1);
+        }
+
+        function getBillAmount() {
+            const m = getMarketPhase();
+            const nodeMult = getProcessNodeInfo(state.processIdx).mult;
+            const totalLv = getTotalFacilityLevel();
+            const baseRaw = getUpkeepCps() * 14 + totalLv * 45 * Math.pow(nodeMult, 0.55);
+            return Math.max(120, Math.floor(baseRaw * (m.billMult || 1)));
+        }
+
+        function processUtilityBill() {
+            const bill = getBillAmount();
+            if (state.cash >= bill) {
+                state.cash -= bill;
+                state.billsPaid = (state.billsPaid || 0) + 1;
+                showToast(`⚡ 정기 전기세·원자재비 ₩${formatNum(bill)} 납부 완료!`, 'slate');
+            } else {
+                state.cash = 0;
+                state.yieldStability = Math.max(65, (state.yieldStability || 100) - 18);
+                state.powerPenaltyRem = 15;
+                SoundFX.fail();
+                triggerHaptic([80, 40, 80]);
+                showToast(`⚠️ 전기세·원자재비(₩${formatNum(bill)}) 미납! 수율 -18% & 15초 전력제한(-30%)`, 'rose');
+            }
+            updateHUD();
+        }
+
+        function getOrbitalSatReward() {
+            return 120 + (state.processIdx || 0) * 90 + Math.floor(getTotalFacilityLevel() * 1.5);
+        }
+
+        function claimOrbitalSatellite() {
+            if ((state.satTimer || 0) > 0) {
+                SoundFX.fail();
+                showToast(`🛰️ 궤도 보석 위성 충전 중... (${Math.ceil(state.satTimer)}초 남음)`, 'slate');
+                return;
+            }
+            const reward = getOrbitalSatReward();
+            state.gems += reward;
+            state.satTimer = SAT_CYCLE_SEC;
+            state.satClaims = (state.satClaims || 0) + 1;
+            SoundFX.cash();
+            triggerHaptic([20, 20, 35]);
+            showToast(`🛰️ 궤도 보석 위성 수신 완료! 💎+${reward.toLocaleString()}`, 'cyan');
+            updateHUD();
+            if (activeTab === 'quests') renderModalContent();
+            saveGame(false);
         }
 
         function getTotalCps() {
             const raw = FACILITIES.reduce((s, f) => s + getFacilityCps(f), 0);
             const nodeMult = getProcessNodeInfo(state.processIdx).mult;
             const yieldMult = Math.max(0.65, (state.yieldStability || 100) / 100);
-            const boostMult = state.boostRemaining > 0 ? state.boostMult : 1;
-            const evMult = activeEvent ? activeEvent.mult : 1;
-            const gross = raw * nodeMult * yieldMult * getCoreMultiplier() * getStaffMultiplier() * getCollectionMultiplier() * boostMult * evMult;
+            const marketMult = getMarketPhase().mult || 1;
+            const powerMult = (state.powerPenaltyRem || 0) > 0 ? 0.70 : 1.0;
+            const evMult = (activeEvent && activeEvent.mult) ? activeEvent.mult : 1;
+            const gross = raw * nodeMult * yieldMult * marketMult * powerMult * getCoreMultiplier() * getStaffMultiplier() * getCollectionMultiplier() * evMult;
             return Math.max(0, gross - getUpkeepCps());
         }
 
@@ -1044,7 +1442,7 @@
                 if (f.isGemLab) {
                     showToast('보석 가공소가 최대 단계(Lv.200 · 초당 5보석)입니다!', 'cyan');
                 } else if (maxLv >= FACILITY_HARD_CAP) {
-                    showToast(`인플레이션 방지 최대 상한(Lv.${FACILITY_HARD_CAP})에 도달했습니다!`, 'amber');
+                    showToast(`최종 상한(Lv.${FACILITY_HARD_CAP})에 도달했습니다!`, 'amber');
                 } else {
                     const nextNode = getProcessNodeInfo(state.processIdx + 1);
                     showToast(`🔒 현재 공정 레벨 상한(Lv.${maxLv})! ${nextNode.name} 돌파 시 상한 +15 해금`, 'amber');
@@ -1074,7 +1472,8 @@
             updateHUD();
             if (activeTab === 'facilities') renderModalContent();
             if (selectedFacilityId === facId) openInspector(facId);
-            saveGame();
+            saveGame(false);
+            checkAndTriggerEnding();
         }
 
         function upgradeNode() {
@@ -1092,21 +1491,58 @@
             }
             state.cash -= next.cost;
             state.processIdx += 1;
+            const bonusGems = 350 + state.processIdx * 250;
+            state.gems += bonusGems;
+            state.tickets += 1;
             const newCap = getFacilityMaxLevel({ isGemLab: false });
             SoundFX.fever();
             triggerHaptic([35, 25, 60]);
-            showToast(`🔬 ${next.name} 돌파! 수익 ×${formatNum(next.mult)} · 시설 상한 Lv.${newCap} 해금!`, 'cyan');
+            showToast(`🔬 ${next.name} 돌파! 상한 Lv.${newCap} · 보상 💎+${bonusGems} & 🎫+1!`, 'cyan');
             updateHUD();
             renderModalContent();
             if (selectedFacilityId) openInspector(selectedFacilityId);
-            saveGame();
+            saveGame(false);
+        }
+
+        function claimQuestById(id) {
+            const q = QUEST_DEFS.find(x => x.id === id);
+            if (!q || state.quests.claimed[q.id] || q.getVal(state) < q.target) return false;
+            state.quests.claimed[q.id] = true;
+            state.gems += q.rewardGems;
+            if (q.rewardTickets) state.tickets += q.rewardTickets;
+            state.cash += q.rewardCash;
+            state.totalEarned += q.rewardCash;
+            return true;
+        }
+
+        function claimAllQuests() {
+            let cnt = 0, gems = 0, tickets = 0, cash = 0;
+            QUEST_DEFS.forEach(q => {
+                if (!state.quests.claimed[q.id] && q.getVal(state) >= q.target) {
+                    state.quests.claimed[q.id] = true;
+                    state.gems += q.rewardGems;
+                    gems += q.rewardGems;
+                    if (q.rewardTickets) { state.tickets += q.rewardTickets; tickets += q.rewardTickets; }
+                    state.cash += q.rewardCash;
+                    state.totalEarned += q.rewardCash;
+                    cash += q.rewardCash;
+                    cnt++;
+                }
+            });
+            if (cnt > 0) {
+                SoundFX.fever();
+                triggerHaptic([30, 20, 50]);
+                showToast(`🎁 퀘스트 ${cnt}개 일괄 수령! 💎+${gems.toLocaleString()}${tickets ? ` · 🎫+${tickets}` : ''}`, 'emerald');
+                updateHUD();
+                renderModalContent();
+                saveGame(false);
+            }
         }
 
         // ============================================================
         // 5. Procedural 2D Anime Character Generator & Live Animation
         // ============================================================
         const portraitCache = new Map();
-        const silhouetteCache = new Map();
 
         function drawAnimeCharacter(ctx, item, isSilhouette, t = 0) {
             const W = 360, H = 480;
@@ -1582,7 +2018,6 @@
             state.gacha.beginnerFreeUsed = true;
             const results = [];
             for (let i = 0; i < 10; i++) results.push(rollSingleGacha());
-            // Beginner guarantee: ensure at least 1 SR+
             const hasHigh = results.some(r => GRADE_RANK[r.artifact.grade] >= 3);
             if (!hasHigh) {
                 const bonus = pickRandomByGrade('SR', false);
@@ -1594,7 +2029,7 @@
             showToast('🎁 초보자 한정 무료 10연차 발동! (SR 이상 1명 확정)', 'amber');
             updateHUD();
             if (activeTab === 'gacha') renderModalContent();
-            saveGame();
+            saveGame(false);
             startGachaCinematic(results);
         }
 
@@ -1617,7 +2052,7 @@
             triggerHaptic([25]);
             updateHUD();
             if (activeTab === 'gacha') renderModalContent();
-            saveGame();
+            saveGame(false);
             startGachaCinematic(results);
         }
 
@@ -1662,7 +2097,7 @@
                     lastWhaleURResults = urList;
                     updateHUD();
                     if (activeTab === 'gacha') renderModalContent();
-                    saveGame();
+                    saveGame(false);
                     SoundFX.upgrade();
                     triggerHaptic(urList.length > 0 ? [50, 30, 90] : [25]);
                     if (watchBtn) watchBtn.classList.toggle('hidden', urList.length === 0);
@@ -1679,16 +2114,17 @@
                             ${urList.length > 0 ? `<div class="bg-pink-950/60 border border-pink-400/50 rounded-xl p-2.5 text-xs text-pink-200 font-black text-center">✨ 획득 UR: ${urList.map(u => u.artifact.name).join(', ')}</div>` : ''}
                         `;
                     }
+                    checkAndTriggerEnding();
                 }
             }
             setTimeout(stepChunk, 20);
         }
 
-        // 3D Crystal Shatter Stage (Dedicated WebGL Renderer)
+        // 3D Crystal Shatter Stage
         const stage3D = {
             inited: false,
             visible: false,
-            phase: 'idle', // descent | charge | shatter | reveal
+            phase: 'idle',
             timer: 0,
             scene: null,
             camera: null,
@@ -1734,7 +2170,6 @@
                 stage3D.crystal.add(stage3D.wire);
                 stage3D.scene.add(stage3D.crystal);
 
-                // 64 Instanced Shards
                 const shardGeo = new THREE.TetrahedronGeometry(0.24, 0);
                 const shardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.8, roughness: 0.15 });
                 stage3D.shards = new THREE.InstancedMesh(shardGeo, shardMat, 64);
@@ -1756,9 +2191,7 @@
                     stage3D.renderer.setSize(window.innerWidth, window.innerHeight);
                 });
                 stage3D.inited = true;
-            } catch (e) {
-                console.warn('3D 보석 스테이지 폴백:', e);
-            }
+            } catch (e) {}
         }
 
         function setCrystalColor(grade) {
@@ -1978,167 +2411,24 @@
         }
 
         // ============================================================
-        // 7. FAB-PAY Virtual Checkout with PIN (1687) & 5-Fail 30s Lock
+        // 7. FIFA-Style Core Enhancement & Modal Navigation
         // ============================================================
-        function updatePinLockUI() {
-            const errEl = document.getElementById('pin-error-msg');
-            const dotsEl = document.getElementById('pin-dots');
-            const keys = document.querySelectorAll('.pin-key-btn');
-            const remainMs = Math.max(0, (state.pinLockUntil || 0) - Date.now());
-            const locked = remainMs > 0;
-
-            if (dotsEl) {
-                dotsEl.innerHTML = [0, 1, 2, 3].map(i =>
-                    `<span class="w-4 h-4 rounded-full border-2 ${i < pinInput.length ? 'bg-cyan-500 border-cyan-500' : 'border-slate-300'}"></span>`
-                ).join('');
-            }
-            keys.forEach(k => { k.disabled = locked; });
-
-            if (locked && errEl) {
-                errEl.textContent = `🔒 입력 제한 중... ${Math.ceil(remainMs / 1000)}초 남음`;
-                errEl.classList.remove('hidden');
-            } else if (!locked && state.pinLockUntil > 0) {
-                state.pinLockUntil = 0;
-                state.pinFails = 0;
-                saveGame();
-                if (errEl) errEl.classList.add('hidden');
-            }
-        }
-
-        function openPaySheet(packId) {
-            const pack = SHOP_PACKAGES.find(p => p.id === packId);
-            if (!pack) return;
-            currentCheckoutPack = pack;
-            pinInput = '';
-            const ov = document.getElementById('pay-overlay');
-            const body = document.getElementById('pay-body');
-            if (!ov || !body) return;
-
-            const tier = getFabTier();
-            const earnPts = Math.floor(pack.price * tier.rate);
-
-            body.innerHTML = `
-                <div class="space-y-4">
-                    <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <div class="font-black text-sm text-slate-900">${pack.icon} ${pack.name}</div>
-                            <div class="text-[11px] font-bold text-slate-500">${pack.bonusText}</div>
-                            <div class="text-[11px] font-black text-amber-600 mt-0.5">+${earnPts.toLocaleString()} FAB 포인트 적립 예정</div>
-                        </div>
-                        <div class="text-lg font-black text-sky-600">₩${pack.price.toLocaleString()}</div>
-                    </div>
-                    <div class="text-center space-y-2">
-                        <div class="text-xs font-black text-slate-700">🔐 가상 결제 보안 PIN 4자리 입력</div>
-                        <div id="pin-dots" class="flex items-center justify-center gap-3 py-1"></div>
-                        <div id="pin-error-msg" class="hidden text-xs font-black text-rose-500"></div>
-                    </div>
-                    <div class="grid grid-cols-3 gap-2">
-                        ${['1','2','3','4','5','6','7','8','9','clear','0','back'].map(k => {
-                            const label = k === 'clear' ? '초기화' : (k === 'back' ? '⌫' : k);
-                            return `<button type="button" data-pin="${k}" class="pin-key-btn ui-btn py-3 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-base text-slate-800 disabled:opacity-40">${label}</button>`;
-                        }).join('')}
-                    </div>
-                    <button id="btn-pay-cancel" class="w-full ui-btn py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black text-xs">결제 취소</button>
-                </div>
-            `;
-            ov.classList.remove('hidden');
-
-            body.querySelectorAll('.pin-key-btn').forEach(btn => {
-                btn.addEventListener('click', () => handlePinKey(btn.dataset.pin));
-            });
-            const cancelBtn = document.getElementById('btn-pay-cancel');
-            if (cancelBtn) cancelBtn.addEventListener('click', () => {
-                if (pinLockTimer) { clearInterval(pinLockTimer); pinLockTimer = null; }
-                ov.classList.add('hidden');
-            });
-
-            if (pinLockTimer) clearInterval(pinLockTimer);
-            pinLockTimer = setInterval(updatePinLockUI, 500);
-            updatePinLockUI();
-        }
-
-        async function handlePinKey(key) {
-            if ((state.pinLockUntil || 0) > Date.now()) {
-                updatePinLockUI();
+        function craftProtectionScroll() {
+            if (state.gems < SCROLL_CRAFT_GEM_COST) {
+                SoundFX.fail();
+                showToast(`다이아가 부족합니다! (💎${SCROLL_CRAFT_GEM_COST} 필요)`, 'rose');
                 return;
             }
-            if (key === 'clear') pinInput = '';
-            else if (key === 'back') pinInput = pinInput.slice(0, -1);
-            else if (/^\d$/.test(key) && pinInput.length < 4) pinInput += key;
-
-            SoundFX.click();
-            updatePinLockUI();
-
-            if (pinInput.length === 4) {
-                const ok = await FabPaySecurity.verify(pinInput);
-                if (ok) {
-                    state.pinFails = 0;
-                    state.pinLockUntil = 0;
-                    if (pinLockTimer) { clearInterval(pinLockTimer); pinLockTimer = null; }
-                    completeVirtualPurchase(currentCheckoutPack);
-                } else {
-                    state.pinFails = (state.pinFails || 0) + 1;
-                    pinInput = '';
-                    SoundFX.fail();
-                    triggerHaptic([80, 40, 80]);
-                    const errEl = document.getElementById('pin-error-msg');
-                    const body = document.getElementById('pay-body');
-                    if (body) { body.classList.remove('shake-anim'); void body.offsetWidth; body.classList.add('shake-anim'); }
-                    if (state.pinFails >= PIN_MAX_FAILS) {
-                        state.pinLockUntil = Date.now() + PIN_LOCK_MS;
-                        saveGame();
-                        updatePinLockUI();
-                    } else if (errEl) {
-                        errEl.textContent = `❌ PIN 번호가 일치하지 않습니다. (${state.pinFails}/${PIN_MAX_FAILS})`;
-                        errEl.classList.remove('hidden');
-                        updatePinLockUI();
-                    }
-                    saveGame();
-                }
-            }
-        }
-
-        function completeVirtualPurchase(pack) {
-            if (!pack) return;
-            const tier = getFabTier();
-            const earnPts = Math.floor(pack.price * tier.rate);
-            state.fabPay.totalSpent = (state.fabPay.totalSpent || 0) + pack.price;
-            state.fabPay.balance = (state.fabPay.balance || 0) + earnPts;
-
-            if (pack.gems) state.gems += pack.gems;
-            if (pack.scrolls) state.recoveryScrolls += pack.scrolls;
-            if (pack.boostMult) { state.boostMult = pack.boostMult; state.boostRemaining = pack.boostSec || 300; }
-            if (pack.timeSkipSec) {
-                const gain = getTotalCps() * pack.timeSkipSec;
-                state.cash += gain;
-                state.totalEarned += gain;
-            }
-
-            SoundFX.fever();
-            triggerHaptic([30, 20, 60]);
-            const body = document.getElementById('pay-body');
-            if (body) {
-                body.innerHTML = `
-                    <div class="text-center py-4 space-y-3">
-                        <div class="text-4xl">✅</div>
-                        <div class="font-black text-lg text-slate-900">가상 승인 완료!</div>
-                        <div class="text-xs font-bold text-slate-600">${pack.name} 지급 완료 · +${earnPts.toLocaleString()} P 적립</div>
-                        <button id="btn-pay-done" class="w-full ui-btn bg-sky-600 hover:bg-sky-700 text-white font-black py-3 rounded-xl text-sm">확인</button>
-                    </div>
-                `;
-                bindClick('btn-pay-done', () => {
-                    const ov = document.getElementById('pay-overlay');
-                    if (ov) ov.classList.add('hidden');
-                });
-            }
+            state.gems -= SCROLL_CRAFT_GEM_COST;
+            state.recoveryScrolls += 1;
+            SoundFX.upgrade();
+            triggerHaptic([20]);
+            showToast(`🛡️ 코어 파괴 방지권 1장 제작 완료! (보유 ${state.recoveryScrolls}장)`, 'cyan');
             updateHUD();
-            if (activeTab === 'shop') renderModalContent();
-            saveGame();
+            renderModalContent();
+            saveGame(false);
         }
 
-        // ============================================================
-        // 8. FIFA-Style Core Enhancement & Modal Navigation
-        // ============================================================
         function doEnhance() {
             if (state.coreLevel >= 15) { showToast('최대 강화(+15) 달성 완료!', 'amber'); return; }
             const cfg = ENHANCE_TABLE[state.coreLevel];
@@ -2186,7 +2476,7 @@
             if (state.recoveryScrolls <= 0) useEnhanceProtect = false;
             updateHUD();
             renderModalContent();
-            saveGame();
+            saveGame(false);
         }
 
         function openTab(tab) {
@@ -2202,8 +2492,7 @@
                 gacha: '💠 캐릭터 채용 센터',
                 roster: '📖 캐릭터 도감 & 로스터',
                 enhance: '⚡ EUV 코어 강화 연구실',
-                quests: '📋 퀘스트 & 라이벌 랭킹',
-                shop: '🛒 FAB-PAY 가상 상점'
+                quests: '📋 퀘스트 · 보석 납품 계약 · 엔딩'
             };
             const mt = document.getElementById('modal-title');
             if (mt) mt.textContent = titles[tab] || '메뉴';
@@ -2242,6 +2531,7 @@
                 const totalLv = getTotalFacilityLevel();
                 const facCap = getFacilityMaxLevel({ isGemLab: false });
                 const nextCap = Math.min(FACILITY_HARD_CAP, 15 + (state.processIdx + 1) * 15);
+                const nextNodeBonusGems = 350 + (state.processIdx + 1) * 250;
                 body.innerHTML = `
                     <div class="rounded-2xl p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-sky-900 text-white border border-sky-400/30 shadow-lg flex flex-wrap items-center justify-between gap-3">
                         <div>
@@ -2251,7 +2541,7 @@
                                 <span class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-200">총 시설 Lv.${totalLv}</span>
                             </div>
                             <div class="text-2xl font-black mt-1">${curNode.name} <span class="text-sm text-amber-300">(수익 ×${formatNum(curNode.mult)})</span></div>
-                            <div class="text-[11px] font-bold text-cyan-200 mt-1">다음 돌파: 총 시설 Lv.${nextNode.minTotalLv} & 자금 ${formatNum(nextNode.cost)} → 시설 상한 Lv.${nextCap} 해금</div>
+                            <div class="text-[11px] font-bold text-cyan-200 mt-1">다음 돌파: 총 시설 Lv.${nextNode.minTotalLv} & 자금 ${formatNum(nextNode.cost)} → 상한 Lv.${nextCap} + 💎+${nextNodeBonusGems} & 🎫+1</div>
                         </div>
                         <button data-action="upgrade-node" class="ui-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-4 py-2.5 rounded-xl text-xs shadow-lg">
                             🔬 ${nextNode.name} 돌파 (${formatNum(nextNode.cost)})
@@ -2267,7 +2557,7 @@
                             const curGemDesc = lv >= 100 ? `초당 ${getGemGemsPerSec(lv).toFixed(2)}보석` : `${getGemCycleSeconds(lv).toFixed(2)}초당 1보석`;
                             const nextGemDesc = nextGemLv >= 100 ? `초당 ${getGemGemsPerSec(nextGemLv).toFixed(2)}보석` : `${getGemCycleSeconds(nextGemLv).toFixed(2)}초당 1보석`;
                             const subInfo = f.isGemLab
-                                ? `💎 현재 ${curGemDesc} (최대 Lv.200 = 초당 5.00보석)`
+                                ? `💎 현재 ${curGemDesc} (오버드라이브 시 ×3 · 최대 Lv.200 = 초당 5.00보석)`
                                 : `기본 +${formatNum(getFacilityCps(f))}/s · 유지비 -${formatNum((f.upkeep || 0) * Math.max(1, lv))}/s`;
                             const btnLabel = f.isGemLab
                                 ? (isCapped ? 'MAX (1초당 5보석)' : `Lv.${lv} → Lv.${nextGemLv} 점프 (${nextGemDesc}) · ${formatNum(cost)}`)
@@ -2354,7 +2644,12 @@
                     </div>
                 `;
             } else if (activeTab === 'roster') {
+                const prog = getEndingProgress();
                 body.innerHTML = `
+                    <div class="bg-slate-900 text-white rounded-2xl p-3 flex items-center justify-between text-xs font-black">
+                        <span>📖 캐릭터 수집 현황</span>
+                        <span class="text-amber-300">${prog.ownedChars} / ${prog.totalChars}명 수집</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         ${COLLECTIONS.map(col => {
                             const done = col.req.every(id => (state.artifacts[id] || 0) > 0);
@@ -2398,40 +2693,154 @@
                                 </div>
                             </div>
                             ${cfg.destroy > 0 ? `
-                                <div class="max-w-sm mx-auto pt-1">
+                                <div class="max-w-sm mx-auto pt-1 space-y-2">
                                     <button data-action="toggle-protect" ${state.recoveryScrolls <= 0 ? 'disabled' : ''} class="w-full ui-btn rounded-2xl px-4 py-2.5 text-xs font-black border-2 transition ${protectActive ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-slate-800 border-slate-600 text-slate-300'} ${state.recoveryScrolls <= 0 ? 'opacity-45 cursor-not-allowed' : ''}">
                                         ${protectActive ? '✅ 파괴 방지권 사전 적용 ON (시도 시 1장 소모)' : '🛡️ 파괴 방지권 사전 적용 OFF'} · 보유 ${state.recoveryScrolls}장
                                     </button>
                                 </div>
                             ` : ''}
-                            <button data-action="do-enhance" class="ui-btn bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black px-8 py-3 rounded-2xl text-sm">
-                                ⚡ 강화 시도 (${formatNum(cfg.cost)}${protectActive ? ' + 🛡️1' : ''})
-                            </button>
-                        ` : '<div class="text-sm font-black text-amber-300">👑 최고 등급 +15 달성!</div>'}
+                            <div class="flex flex-wrap justify-center gap-2 pt-1">
+                                <button data-action="do-enhance" class="ui-btn bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-black px-6 py-2.5 rounded-2xl text-sm shadow-lg">
+                                    ⚡ 강화 시도 (₩${formatNum(cfg.cost)})
+                                </button>
+                                <button data-action="craft-scroll" class="ui-btn bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black px-4 py-2.5 rounded-2xl text-xs shadow">
+                                    🛡️ 방지권 제작 (💎${SCROLL_CRAFT_GEM_COST})
+                                </button>
+                            </div>
+                        ` : `
+                            <div class="text-amber-300 font-black text-sm pt-2">🏆 EUV 코어 최고 강화 단계(+15) 도달 완료!</div>
+                        `}
                     </div>
                 `;
             } else if (activeTab === 'quests') {
-                const ranks = RIVAL_FABS.concat([{ name: '내 반도체 팹 (YOU)', tier: getFabTier().name, score: state.totalEarned, isMe: true }])
+                const prog = getEndingProgress();
+                const doneCnt = QUEST_DEFS.filter(q => !!state.quests.claimed[q.id]).length;
+                const claimableCnt = QUEST_DEFS.filter(q => !state.quests.claimed[q.id] && q.getVal(state) >= q.target).length;
+                const sortedQuests = QUEST_DEFS.slice().sort((a, b) => {
+                    const ac = !!state.quests.claimed[a.id];
+                    const bc = !!state.quests.claimed[b.id];
+                    const ar = !ac && a.getVal(state) >= a.target;
+                    const br = !bc && b.getVal(state) >= b.target;
+                    if (ar !== br) return ar ? -1 : 1;
+                    if (ac !== bc) return ac ? 1 : -1;
+                    return 0;
+                });
+                const myTier = state.endingCleared ? '🚀 우주 오비탈 CEO' : getProcessNodeInfo(state.processIdx).name;
+                const ranks = RIVAL_FABS.concat([{ name: '내 반도체 팹 (YOU)', tier: myTier, score: state.totalEarned, isMe: true }])
                     .sort((a, b) => b.score - a.score);
+                const mPhase = getMarketPhase();
+                const satReady = (state.satTimer || 0) <= 0;
+                const satReward = getOrbitalSatReward();
+
                 body.innerHTML = `
-                    <div class="space-y-2">
-                        ${QUEST_DEFS.map(q => {
-                            const val = q.getVal(state);
-                            const claimed = !!state.quests.claimed[q.id];
-                            const canClaim = !claimed && val >= q.target;
-                            return `
-                                <div class="bg-white rounded-2xl p-3 border border-slate-200 flex items-center justify-between gap-2">
-                                    <div>
-                                        <div class="font-black text-xs sm:text-sm text-slate-900">${q.title} (${Math.min(val, q.target)}/${q.target})</div>
-                                        <div class="text-[11px] font-bold text-cyan-600">보상: 💎${q.rewardGems} · ₩${formatNum(q.rewardCash)}</div>
-                                    </div>
-                                    <button data-action="claim-quest" data-id="${q.id}" class="ui-btn px-3 py-1.5 rounded-xl text-xs font-black ${claimed ? 'bg-slate-200 text-slate-500' : (canClaim ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400')}" ${claimed || !canClaim ? 'disabled' : ''}>
-                                        ${claimed ? '수령 완료' : (canClaim ? '보상 받기' : '진행 중')}
-                                    </button>
-                                </div>
-                            `;
-                        }).join('')}
+                    <!-- Economy & Orbital Satellite Banner -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="rounded-2xl p-3.5 bg-slate-900 text-white border ${mPhase.border} flex flex-col justify-between gap-2">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-black ${mPhase.color}">${mPhase.icon} 현재 경기: ${mPhase.name}</span>
+                                <span class="text-[11px] font-bold text-slate-400">${Math.ceil(state.marketTimer || 0)}s 남음</span>
+                            </div>
+                            <div class="text-[11px] font-bold text-slate-300">${mPhase.desc}</div>
+                            <div class="text-xs font-black text-amber-300">⚡ 다음 전기세·원자재비: ₩${formatNum(getBillAmount())} (${Math.ceil(state.billTimer || 0)}s)</div>
+                        </div>
+                        <div class="rounded-2xl p-3.5 bg-gradient-to-r from-fuchsia-950 via-indigo-950 to-slate-900 text-white border border-fuchsia-400/50 flex flex-col justify-between gap-2">
+                            <div>
+                                <div class="text-xs font-black text-fuchsia-300">🛰️ 궤도 보석 위성 무료 수신 (45초마다)</div>
+                                <div class="text-[11px] font-bold text-slate-300 mt-0.5">공정 및 시설 성장에 비례해 보석 지급 (현재 💎+${satReward.toLocaleString()})</div>
+                            </div>
+                            <button data-action="claim-sat" ${satReady ? '' : 'disabled'} class="w-full ui-btn py-2 rounded-xl text-xs font-black ${satReady ? 'bg-fuchsia-400 hover:bg-fuchsia-300 text-slate-950' : 'bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                                ${satReady ? `🛰️ 지금 💎+${satReward.toLocaleString()} 수신하기` : `⏳ 위성 충전 중 (${Math.ceil(state.satTimer)}s)`}
+                            </button>
+                        </div>
                     </div>
+
+                    <!-- Repeatable Wafer-to-Gem Export Contracts -->
+                    <div class="rounded-2xl p-4 bg-gradient-to-r from-cyan-950 via-slate-900 to-indigo-950 text-white border border-cyan-400/50 space-y-3 shadow-lg">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div>
+                                <div class="font-black text-sm text-cyan-300">💎 글로벌 웨이퍼 다이아 납품 계약 (4단계 반복 수급)</div>
+                                <div class="text-[11px] font-bold text-slate-300">생산한 자금(₩)으로 다이아(💎)와 채용 티켓(🎫)을 무제한 수급하세요!</div>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-[11px] font-black">누적 납품 ${state.exportCount || 0}회</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                            ${GEM_EXPORT_TIERS.map(t => {
+                                const cost = getExportContractCost(t);
+                                const canAfford = state.cash >= cost;
+                                return `
+                                    <div class="rounded-2xl p-3 bg-white/10 border border-white/15 flex flex-col justify-between gap-2">
+                                        <div>
+                                            <div class="flex items-center gap-1.5 font-black text-xs text-white"><span>${t.icon}</span><span>${t.name}</span></div>
+                                            <div class="text-[10px] font-bold text-slate-300 mt-0.5">${t.desc}</div>
+                                            <div class="text-sm font-black text-cyan-300 mt-1.5">💎 +${t.gems.toLocaleString()}${t.tickets ? ` · 🎫 +${t.tickets}` : ''}</div>
+                                        </div>
+                                        <button data-action="gem-export" data-id="${t.id}" class="w-full ui-btn py-2 rounded-xl text-xs font-black ${canAfford ? 'bg-cyan-400 hover:bg-cyan-300 text-slate-950' : 'bg-slate-700 text-slate-400'}">
+                                            ₩${formatNum(cost)} 납품
+                                        </button>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Grand Ending Goal Card -->
+                    <div class="rounded-2xl p-4 bg-gradient-to-r from-slate-900 via-indigo-950 to-fuchsia-950 text-white border border-amber-400/50 space-y-2.5 shadow-lg">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="font-black text-sm text-amber-300">🏆 트루 엔딩 달성 조건 (${prog.overallPct}%)</div>
+                            ${state.endingCleared ? `<button data-action="replay-ending" class="ui-btn bg-amber-400 hover:bg-amber-300 text-slate-950 font-black px-3 py-1 rounded-xl text-xs">🎬 엔딩 다시보기</button>` : '<span class="text-[11px] font-bold text-slate-300">모두 달성 시 자동 발동</span>'}
+                        </div>
+                        <div class="w-full h-2 bg-white/15 rounded-full overflow-hidden">
+                            <div class="h-full bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400" style="width:${prog.overallPct}%"></div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-bold">
+                            <div class="rounded-xl px-3 py-2 ${prog.ownedChars >= prog.totalChars ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-white/10 text-slate-200'}">
+                                ${prog.ownedChars >= prog.totalChars ? '✅' : '⏳'} 모든 캐릭터 수집: ${prog.ownedChars} / ${prog.totalChars}
+                            </div>
+                            <div class="rounded-xl px-3 py-2 ${prog.maxedProd >= prog.totalProd ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-white/10 text-slate-200'}">
+                                ${prog.maxedProd >= prog.totalProd ? '✅' : '⏳'} 생산 시설 MAX(Lv.150): ${prog.maxedProd} / ${prog.totalProd}
+                            </div>
+                            <div class="rounded-xl px-3 py-2 ${prog.gemMaxed ? 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40' : 'bg-white/10 text-slate-200'}">
+                                ${prog.gemMaxed ? '✅' : '⏳'} 보석 가공소 MAX: Lv.${prog.gemLv} / 200
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Expanded 20 Milestone Quests -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <h4 class="font-black text-sm text-slate-900">📋 마일스톤 퀘스트 (${doneCnt} / ${QUEST_DEFS.length} 완료)</h4>
+                            ${claimableCnt > 0 ? `<button data-action="claim-all-quests" class="ui-btn bg-emerald-500 hover:bg-emerald-600 text-white font-black px-3.5 py-1.5 rounded-xl text-xs shadow">🎁 완료된 ${claimableCnt}개 모두 받기</button>` : ''}
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            ${sortedQuests.map(q => {
+                                const val = q.getVal(state);
+                                const claimed = !!state.quests.claimed[q.id];
+                                const canClaim = !claimed && val >= q.target;
+                                const pct = Math.min(100, Math.floor((val / q.target) * 100));
+                                return `
+                                    <div class="bg-white rounded-2xl p-3 border ${canClaim ? 'border-emerald-400 bg-emerald-50/40 shadow' : (claimed ? 'border-slate-200 opacity-60' : 'border-slate-200')} flex flex-col justify-between gap-2">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="min-w-0">
+                                                <div class="flex items-center gap-1.5">
+                                                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${q.cat}</span>
+                                                    <span class="font-black text-xs text-slate-900 truncate">${q.title}</span>
+                                                </div>
+                                                <div class="text-[11px] font-bold text-cyan-700 mt-1">보상: 💎${q.rewardGems.toLocaleString()}${q.rewardTickets ? ` · 🎫${q.rewardTickets}` : ''} · ₩${formatNum(q.rewardCash)}</div>
+                                            </div>
+                                            <button data-action="claim-quest" data-id="${q.id}" class="ui-btn px-2.5 py-1.5 rounded-xl text-[11px] font-black whitespace-nowrap ${claimed ? 'bg-slate-200 text-slate-500' : (canClaim ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-slate-100 text-slate-400')}" ${claimed || !canClaim ? 'disabled' : ''}>
+                                                ${claimed ? '완료' : (canClaim ? '받기' : `${Math.min(val, q.target)}/${q.target}`)}
+                                            </button>
+                                        </div>
+                                        <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                                            <div class="h-full ${claimed ? 'bg-slate-400' : (canClaim ? 'bg-emerald-500' : 'bg-sky-500')}" style="width:${pct}%"></div>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Rival Leaderboard -->
                     <div class="pt-2">
                         <h4 class="font-black text-sm text-slate-900 mb-2">🏆 가상 라이벌 랭킹</h4>
                         <div class="space-y-1.5">
@@ -2443,56 +2852,6 @@
                             `).join('')}
                         </div>
                     </div>
-                `;
-            } else if (activeTab === 'shop') {
-                const tier = getFabTier();
-                body.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white p-3 rounded-2xl">
-                        <div class="flex items-center gap-2">
-                            <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-black">가상 시뮬레이션 결제 - 실제 결제 없음</span>
-                            <span class="text-xs font-black px-2 py-0.5 rounded ${tier.color}">${tier.name} (${(tier.rate * 100).toFixed(1)}%)</span>
-                        </div>
-                        <div class="text-xs font-black text-amber-300">보유 FAB 포인트: ${state.fabPay.balance.toLocaleString()} P</div>
-                    </div>
-                    <div class="flex gap-2">
-                        <button data-action="shop-sub" data-sub="packs" class="ui-btn px-4 py-2 rounded-xl text-xs font-black ${shopSubTab === 'packs' ? 'bg-sky-600 text-white' : 'bg-white border border-slate-200'}">💎 가상 패키지</button>
-                        <button data-action="shop-sub" data-sub="exchange" class="ui-btn px-4 py-2 rounded-xl text-xs font-black ${shopSubTab === 'exchange' ? 'bg-amber-500 text-slate-950' : 'bg-white border border-slate-200'}">🎁 포인트 교환소</button>
-                    </div>
-                    ${shopSubTab === 'packs' ? `
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            ${SHOP_PACKAGES.map(p => `
-                                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <span class="w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-2xl">${p.icon}</span>
-                                        <div class="min-w-0">
-                                            <div class="font-black text-sm text-slate-900 truncate">${p.name}</div>
-                                            <div class="text-[11px] font-bold text-slate-500">${p.bonusText}</div>
-                                        </div>
-                                    </div>
-                                    <button data-action="buy-pack" data-id="${p.id}" class="ui-btn bg-sky-600 hover:bg-sky-700 text-white font-black text-xs px-3 py-2 rounded-xl whitespace-nowrap">
-                                        ₩${p.price.toLocaleString()}
-                                    </button>
-                                </div>
-                            `).join('')}
-                        </div>
-                    ` : `
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            ${EXCHANGE_ITEMS.map(it => `
-                                <div class="bg-white rounded-2xl p-3.5 border border-slate-200 flex items-center justify-between gap-3">
-                                    <div class="flex items-center gap-3 min-w-0">
-                                        <span class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center text-2xl">${it.icon}</span>
-                                        <div class="min-w-0">
-                                            <div class="font-black text-sm text-slate-900 truncate">${it.name}</div>
-                                            <div class="text-[11px] font-bold text-slate-500">${it.desc}</div>
-                                        </div>
-                                    </div>
-                                    <button data-action="exchange-pts" data-id="${it.id}" class="ui-btn bg-amber-400 hover:bg-amber-500 text-slate-950 font-black text-xs px-3 py-2 rounded-xl whitespace-nowrap">
-                                        ${it.costPts.toLocaleString()} P
-                                    </button>
-                                </div>
-                            `).join('')}
-                        </div>
-                    `}
                 `;
             }
         }
@@ -2518,11 +2877,12 @@
 
             if (f.isGemLab) {
                 const cycle = getGemCycleSeconds(curLv);
-                const remain = Math.max(0, cycle - (state.gemProgressSec || 0));
+                const mult = getGemSpeedMult();
+                const remain = Math.max(0, (cycle - (state.gemProgressSec || 0)) / mult);
                 const nextLv = getNextDiamondLabLevel(curLv);
-                const curDesc = curLv >= 100 ? `초당 ${getGemGemsPerSec(curLv).toFixed(2)}보석` : `${cycle.toFixed(2)}초당 1보석`;
+                const curDesc = curLv >= 100 ? `초당 ${(getGemGemsPerSec(curLv) * mult).toFixed(2)}보석` : `${(cycle / mult).toFixed(2)}초당 1보석`;
                 const nextDesc = nextLv >= 100 ? `초당 ${getGemGemsPerSec(nextLv).toFixed(2)}보석` : `${getGemCycleSeconds(nextLv).toFixed(2)}초당 1보석`;
-                if (cps) cps.textContent = `생산: ${curLv >= 100 ? curDesc : formatMMSS(remain) + ' (' + curDesc + ')'}`;
+                if (cps) cps.textContent = `생산: ${curLv >= 100 ? curDesc : formatMMSS(remain) + ' (' + curDesc + ')'}${mult > 1 ? ` ⚡×${mult}` : ''}`;
                 if (upgBtn) {
                     upgBtn.disabled = isCapped;
                     upgBtn.textContent = isCapped
@@ -2550,6 +2910,29 @@
             set('hud-core', `+${state.coreLevel}`);
             set('hud-yield-upkeep', `${Math.round(state.yieldStability)}% · -${formatNum(getUpkeepCps())}/s`);
 
+            // Market Phase & Utility Bill HUD
+            const mp = getMarketPhase();
+            const mtEl = document.getElementById('hud-market-text');
+            if (mtEl) {
+                mtEl.textContent = `${mp.icon} ${mp.name.split(' ')[0]} ×${mp.mult}`;
+                mtEl.className = `text-xs font-black ${mp.color}`;
+            }
+            set('hud-bill-text', `⚡${Math.ceil(state.billTimer || 0)}s`);
+            const mpPill = document.getElementById('hud-market-pill');
+            if (mpPill) mpPill.className = `kpi-pill rounded-xl px-2.5 py-1.5 border ${mp.border}`;
+
+            const mbEl = document.getElementById('mini-market-badge');
+            if (mbEl) { mbEl.textContent = `${mp.icon} ${mp.name}`; mbEl.className = mp.color; }
+            set('mini-market-timer', `${Math.ceil(state.marketTimer || 0)}s`);
+            set('mini-bill-info', `₩${formatNum(getBillAmount())} (${Math.ceil(state.billTimer || 0)}s)`);
+            const pWarn = document.getElementById('mini-penalty-warn');
+            if (pWarn) pWarn.classList.toggle('hidden', (state.powerPenaltyRem || 0) <= 0);
+
+            // Orbital Satellite Rail
+            const satRem = Math.ceil(state.satTimer || 0);
+            set('mini-sat-timer', satRem <= 0 ? '수신 가능!' : `${satRem}s`);
+            set('mini-sat-desc', satRem <= 0 ? `클릭하여 💎+${getOrbitalSatReward().toLocaleString()} 수신` : `다음 수신 보상 💎+${getOrbitalSatReward().toLocaleString()}`);
+
             // Beginner free 10-pull visibility
             const freeAvail = !state.gacha.beginnerFreeUsed;
             const bBtn = document.getElementById('mini-beginner-btn');
@@ -2557,26 +2940,59 @@
             const dockFree = document.getElementById('dock-gacha-free-badge');
             if (dockFree) dockFree.classList.toggle('hidden', !freeAvail);
 
+            // Ending Progress Rail
+            const prog = getEndingProgress();
+            set('mini-ending-title', state.endingCleared ? '엔딩 달성! (다시보기)' : '엔딩 목표');
+            set('mini-ending-pct', `${prog.overallPct}%`);
+            set('mini-ending-sub', `캐릭터 ${prog.ownedChars}/${prog.totalChars} · 시설 ${prog.totalMaxedFacs}/${prog.totalFacs} MAX`);
+            const eBar = document.getElementById('mini-ending-bar');
+            if (eBar) eBar.style.width = `${prog.overallPct}%`;
+
+            // Diamond Lab Rail & Overdrive Button
             const gemLv = state.levels.gem_lab || 1;
             const cycle = getGemCycleSeconds(gemLv);
-            const prog = Math.min(cycle, state.gemProgressSec || 0);
-            const remain = Math.max(0, cycle - prog);
-            set('mini-gem-timer', gemLv >= 100 ? `${getGemGemsPerSec(gemLv).toFixed(1)}/s` : formatMMSS(remain));
+            const speedMult = getGemSpeedMult();
+            const progSec = Math.min(cycle, state.gemProgressSec || 0);
+            const remain = Math.max(0, (cycle - progSec) / speedMult);
+            set('mini-gem-label', speedMult > 1 ? `보석 가공소 ⚡×${speedMult}` : '보석 가공소');
+            set('mini-gem-timer', gemLv >= 100 ? `${(getGemGemsPerSec(gemLv) * speedMult).toFixed(1)}/s` : formatMMSS(remain));
             const gBar = document.getElementById('mini-gem-bar');
-            if (gBar) gBar.style.width = `${Math.min(100, (prog / cycle) * 100)}%`;
+            if (gBar) gBar.style.width = `${Math.min(100, (progSec / cycle) * 100)}%`;
+
+            const odBtn = document.getElementById('btn-gem-overdrive');
+            if (odBtn) {
+                if ((state.gemOverdriveRem || 0) > 0) {
+                    odBtn.disabled = true;
+                    odBtn.textContent = `🔥 3배 가속 중! (${Math.ceil(state.gemOverdriveRem)}s)`;
+                } else if ((state.gemOverdriveCd || 0) > 0) {
+                    odBtn.disabled = true;
+                    odBtn.textContent = `⏳ 가속 충전 중 (${Math.ceil(state.gemOverdriveCd)}s)`;
+                } else {
+                    odBtn.disabled = false;
+                    odBtn.textContent = '⚡ 다이아 3배 가속 (30s)';
+                }
+            }
 
             const maintBtn = document.getElementById('mini-maint-btn');
             if (maintBtn) maintBtn.classList.toggle('hidden', state.yieldStability >= 85);
 
-            const claimable = QUEST_DEFS.some(q => !state.quests.claimed[q.id] && q.getVal(state) >= q.target);
+            const claimableCnt = QUEST_DEFS.filter(q => !state.quests.claimed[q.id] && q.getVal(state) >= q.target).length;
             const nextQ = QUEST_DEFS.find(q => !state.quests.claimed[q.id]);
-            set('mini-quest-text', nextQ ? nextQ.title : '모든 퀘스트 완료!');
+            set('mini-quest-text', claimableCnt > 0 ? `완료 보상 ${claimableCnt}개 대기 중!` : (nextQ ? nextQ.title : '모든 퀘스트 완료!'));
             const qb = document.getElementById('mini-quest-badge');
-            if (qb) qb.classList.toggle('hidden', !claimable);
+            if (qb) {
+                qb.classList.toggle('hidden', claimableCnt <= 0);
+                qb.textContent = String(claimableCnt);
+            }
+            const dqb = document.getElementById('dock-quest-badge');
+            if (dqb) {
+                dqb.classList.toggle('hidden', claimableCnt <= 0);
+                dqb.textContent = String(claimableCnt);
+            }
         }
 
         // ============================================================
-        // 9. Event Delegation & bindClick
+        // 8. Event Delegation & bindClick
         // ============================================================
         function bindEvents() {
             document.querySelectorAll('.dock-btn').forEach(btn => {
@@ -2584,26 +3000,43 @@
             });
 
             bindClick('btn-modal-close', closeModal);
+            bindClick('hud-save-mode', () => {
+                saveGame(true);
+                SoundFX.click();
+                showToast('🍪 현재 진행 상황을 즉시 저장했습니다!', 'emerald');
+            });
             bindClick('mini-beginner-btn', () => { SoundFX.click(); claimBeginnerFree10Pull(); });
+            bindClick('mini-ending-btn', () => {
+                SoundFX.click();
+                if (state.endingCleared) openEndingOverlay();
+                else openTab('quests');
+            });
             bindClick('mini-quest-btn', () => { SoundFX.click(); openTab('quests'); });
             bindClick('mini-gem-btn', () => { SoundFX.click(); openInspector('gem_lab'); });
+            bindClick('btn-gem-overdrive', activateGemOverdrive);
+            bindClick('mini-sat-btn', claimOrbitalSatellite);
             bindClick('mini-maint-btn', () => {
                 state.yieldStability = 100;
+                state.gems += 50;
+                state.maintCount = (state.maintCount || 0) + 1;
                 SoundFX.upgrade();
-                showToast('🛠️ 긴급 냉각 및 수율 점검 완료! (안정도 100%)', 'emerald');
+                triggerHaptic([25]);
+                showToast('🛠️ 긴급 수율 점검 완료! (안정도 100% · 보너스 💎+50)', 'emerald');
                 updateHUD();
+                saveGame(false);
             });
 
-            document.addEventListener('keydown', (e) => {
-                const payOv = document.getElementById('pay-overlay');
-                if (!payOv || payOv.classList.contains('hidden')) return;
-                if (/^\d$/.test(e.key)) handlePinKey(e.key);
-                else if (e.key === 'Backspace') handlePinKey('back');
-                else if (e.key === 'Escape') {
-                    pinInput = '';
-                    if (pinLockTimer) { clearInterval(pinLockTimer); pinLockTimer = null; }
-                    payOv.classList.add('hidden');
-                }
+            bindClick('btn-ending-continue', () => {
+                endingSpaceActive = false;
+                const ov = document.getElementById('ending-overlay');
+                if (ov) ov.classList.add('hidden');
+            });
+            bindClick('btn-ending-reset', () => {
+                endingSpaceActive = false;
+                const eOv = document.getElementById('ending-overlay');
+                if (eOv) eOv.classList.add('hidden');
+                const rOv = document.getElementById('reset-overlay');
+                if (rOv) rOv.classList.remove('hidden');
             });
 
             bindClick('btn-cam-reset', () => {
@@ -2622,7 +3055,7 @@
                 e.currentTarget.textContent = state.hapticEnabled ? '📳' : '📴';
                 if (state.hapticEnabled) triggerHaptic([25]);
                 showToast(state.hapticEnabled ? '📳 햅틱 진동 ON' : '📴 햅틱 진동 OFF', 'slate');
-                saveGame();
+                saveGame(false);
             });
             bindClick('btn-reset-save', () => {
                 const ov = document.getElementById('reset-overlay');
@@ -2637,7 +3070,7 @@
                 state = createDefaultState();
                 syncCampusHeights();
                 updateHUD();
-                updateSaveModeBadge();
+                updateSaveModeBadge(false);
                 const ov = document.getElementById('reset-overlay');
                 if (ov) ov.classList.add('hidden');
                 showToast('🍪 쿠키 저장 데이터가 초기화되었습니다.', 'amber');
@@ -2658,7 +3091,10 @@
                 else { gachaSession.idx += 1; showRevealStep(true); }
             });
             bindClick('btn-gacha-skip', showGachaSummary);
-            bindClick('btn-gacha-ok', hideShared3DOverlay);
+            bindClick('btn-gacha-ok', () => {
+                hideShared3DOverlay();
+                checkAndTriggerEnding();
+            });
             bindClick('btn-detail-close', hideShared3DOverlay);
             bindClick('btn-detail-toggle-sil', (e) => {
                 if (!currentDetailItem) return;
@@ -2699,10 +3135,14 @@
                 if (action === 'upgrade-fac') upgradeFacility(id);
                 else if (action === 'upgrade-node') upgradeNode();
                 else if (action === 'beginner-free-10') claimBeginnerFree10Pull();
+                else if (action === 'replay-ending') openEndingOverlay();
+                else if (action === 'gem-export') executeGemExport(id);
+                else if (action === 'claim-sat') claimOrbitalSatellite();
+                else if (action === 'claim-all-quests') claimAllQuests();
                 else if (action === 'switch-banner') {
                     state.gacha.banner = btn.dataset.banner || 'pickup';
                     renderModalContent();
-                    saveGame();
+                    saveGame(false);
                 } else if (action === 'open-rates') {
                     renderRateModal();
                     const ov = document.getElementById('rate-overlay');
@@ -2717,41 +3157,16 @@
                         renderModalContent();
                     }
                 } else if (action === 'do-enhance') doEnhance();
+                else if (action === 'craft-scroll') craftProtectionScroll();
                 else if (action === 'claim-quest') {
                     const q = QUEST_DEFS.find(x => x.id === id);
-                    if (q && !state.quests.claimed[q.id] && q.getVal(state) >= q.target) {
-                        state.quests.claimed[q.id] = true;
-                        state.gems += q.rewardGems;
-                        state.cash += q.rewardCash;
-                        state.totalEarned += q.rewardCash;
+                    if (claimQuestById(id) && q) {
                         SoundFX.cash();
-                        showToast(`🎁 퀘스트 보상 수령! 💎+${q.rewardGems}`, 'emerald');
+                        showToast(`🎁 퀘스트 보상 수령! 💎+${q.rewardGems.toLocaleString()}${q.rewardTickets ? ` · 🎫+${q.rewardTickets}` : ''}`, 'emerald');
                         updateHUD();
                         renderModalContent();
-                        saveGame();
+                        saveGame(false);
                     }
-                } else if (action === 'shop-sub') {
-                    shopSubTab = btn.dataset.sub || 'packs';
-                    renderModalContent();
-                } else if (action === 'buy-pack') openPaySheet(id);
-                else if (action === 'exchange-pts') {
-                    const it = EXCHANGE_ITEMS.find(x => x.id === id);
-                    if (!it) return;
-                    if (state.fabPay.balance < it.costPts) {
-                        SoundFX.fail();
-                        showToast('FAB 포인트가 부족합니다!', 'rose');
-                        return;
-                    }
-                    state.fabPay.balance -= it.costPts;
-                    if (it.id === 'ex_ticket1') state.tickets += 1;
-                    else if (it.id === 'ex_ticket10') state.tickets += 10;
-                    else if (it.id === 'ex_scroll') state.recoveryScrolls += 1;
-                    else if (it.id === 'ex_boost') { state.boostMult = 2; state.boostRemaining = 180; }
-                    SoundFX.cash();
-                    showToast(`🎁 ${it.name} 교환 완료!`, 'emerald');
-                    updateHUD();
-                    renderModalContent();
-                    saveGame();
                 }
             });
 
@@ -2769,10 +3184,15 @@
                 const card = e.target.closest('.holo-card');
                 if (card) card.style.transform = '';
             });
+
+            window.addEventListener('beforeunload', () => saveGame(false));
+            document.addEventListener('visibilitychange', () => {
+                if (document.visibilityState === 'hidden') saveGame(false);
+            });
         }
 
         // ============================================================
-        // 10. Three.js 3D Cleanroom Campus (Procedural Architecture)
+        // 9. Three.js 3D Cleanroom Campus (Procedural Architecture & Materials)
         // ============================================================
         let scene, camera, renderer, controls;
         const facilityMeshes = {};
@@ -2781,8 +3201,155 @@
         const laserBeams = [];
         const animParts = [];
         const DEFAULT_CAM_POS = (typeof THREE !== 'undefined') ? new THREE.Vector3(0, 18, 26) : null;
+        let procTex = null;
+
+        function createProceduralTextures() {
+            if (procTex || typeof THREE === 'undefined') return procTex;
+
+            function makeCanvasTex(w, h, drawFn, repeatX = 1, repeatY = 1) {
+                const c = document.createElement('canvas');
+                c.width = w; c.height = h;
+                drawFn(c.getContext('2d'), w, h);
+                const t = new THREE.CanvasTexture(c);
+                t.wrapS = THREE.RepeatWrapping;
+                t.wrapT = THREE.RepeatWrapping;
+                t.repeat.set(repeatX, repeatY);
+                if (renderer && renderer.capabilities) {
+                    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+                }
+                return t;
+            }
+
+            // 1. Cleanroom Anti-Static Floor Tiles + Bump
+            const floorMap = makeCanvasTex(256, 256, (ctx, w, h) => {
+                ctx.fillStyle = '#f1f5f9';
+                ctx.fillRect(0, 0, w, h);
+                for (let i = 0; i < 420; i++) {
+                    ctx.fillStyle = i % 2 === 0 ? 'rgba(148,163,184,0.16)' : 'rgba(255,255,255,0.45)';
+                    ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+                }
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(2, 2, w - 4, h - 4);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+                ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+                ctx.stroke();
+                ctx.fillStyle = '#38bdf844';
+                ctx.fillRect(w / 2 - 4, h / 2 - 4, 8, 8);
+            }, 14, 10);
+
+            const floorBump = makeCanvasTex(256, 256, (ctx, w, h) => {
+                ctx.fillStyle = '#d0d0d0';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#303030';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(2, 2, w - 4, h - 4);
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+                ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+                ctx.stroke();
+            }, 14, 10);
+
+            // 2. Brushed Titanium Wall Panel + Bump
+            const metalMap = makeCanvasTex(256, 256, (ctx, w, h) => {
+                const g = ctx.createLinearGradient(0, 0, w, h);
+                g.addColorStop(0, '#f8fafc');
+                g.addColorStop(0.5, '#dce5ef');
+                g.addColorStop(1, '#cbd5e1');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, w, h);
+                for (let y = 0; y < h; y += 2) {
+                    ctx.fillStyle = `rgba(15,23,42,${0.02 + Math.random() * 0.04})`;
+                    ctx.fillRect(0, y, w, 1);
+                }
+                ctx.strokeStyle = 'rgba(71,85,105,0.45)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(6, 6, w - 12, h - 12);
+                ctx.beginPath(); ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); ctx.stroke();
+                ctx.fillStyle = '#64748b';
+                [[16, 16], [w - 16, 16], [16, h - 16], [w - 16, h - 16]].forEach(([rx, ry]) => {
+                    ctx.beginPath(); ctx.arc(rx, ry, 3.5, 0, Math.PI * 2); ctx.fill();
+                });
+            }, 2, 2);
+
+            const metalBump = makeCanvasTex(256, 256, (ctx, w, h) => {
+                ctx.fillStyle = '#999999';
+                ctx.fillRect(0, 0, w, h);
+                for (let y = 0; y < h; y += 2) {
+                    ctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.14})`;
+                    ctx.fillRect(0, y, w, 1);
+                }
+                ctx.strokeStyle = '#222222';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(6, 6, w - 12, h - 12);
+            }, 2, 2);
+
+            // 3. Carbon Hexagonal Tech Armor
+            const carbonMap = makeCanvasTex(128, 128, (ctx, w, h) => {
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 2;
+                const r = 16;
+                for (let row = 0; row < 6; row++) {
+                    for (let col = 0; col < 6; col++) {
+                        const cx = col * r * 1.6 + (row % 2 ? r * 0.8 : 0);
+                        const cy = row * r * 1.4;
+                        ctx.beginPath();
+                        for (let i = 0; i < 6; i++) {
+                            const a = (Math.PI / 3) * i;
+                            const px = cx + Math.cos(a) * (r * 0.72);
+                            const py = cy + Math.sin(a) * (r * 0.72);
+                            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                        }
+                        ctx.closePath(); ctx.stroke();
+                    }
+                }
+            }, 3, 3);
+
+            // 4. Cleanroom Glass with PCB Circuit Glow
+            const glassMap = makeCanvasTex(256, 128, (ctx, w, h) => {
+                const g = ctx.createLinearGradient(0, 0, 0, h);
+                g.addColorStop(0, '#0c4a6e');
+                g.addColorStop(0.5, '#38bdf8');
+                g.addColorStop(1, '#0f172a');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, w, h);
+                ctx.strokeStyle = 'rgba(224,242,254,0.75)';
+                ctx.lineWidth = 2;
+                for (let x = 20; x < w; x += 32) {
+                    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+                }
+                ctx.strokeStyle = '#67e8f9';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.moveTo(10, 40); ctx.lineTo(70, 40); ctx.lineTo(95, 72); ctx.lineTo(190, 72); ctx.lineTo(220, 44); ctx.lineTo(250, 44);
+                ctx.stroke();
+            }, 2, 1);
+
+            // 5. Crystalline Facet Map for CVD Diamond Lab
+            const crystalBump = makeCanvasTex(128, 128, (ctx, w, h) => {
+                ctx.fillStyle = '#808080';
+                ctx.fillRect(0, 0, w, h);
+                for (let i = 0; i < 24; i++) {
+                    ctx.fillStyle = `rgb(${110 + Math.random() * 140},${110 + Math.random() * 140},${110 + Math.random() * 140})`;
+                    ctx.beginPath();
+                    const x = Math.random() * w, y = Math.random() * h;
+                    ctx.moveTo(x, y); ctx.lineTo(x + 28, y + 12); ctx.lineTo(x + 10, y + 32);
+                    ctx.closePath(); ctx.fill();
+                }
+            }, 2, 2);
+
+            procTex = { floorMap, floorBump, metalMap, metalBump, carbonMap, glassMap, crystalBump };
+            return procTex;
+        }
 
         function buildProceduralFacility(f) {
+            const tex = createProceduralTextures();
             const group = new THREE.Group();
             group.position.set(f.pos[0], 0, f.pos[1]);
 
@@ -2790,10 +3357,34 @@
             const roofGroup = new THREE.Group();
             group.add(bodyGroup, roofGroup);
 
-            const metalMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.28, metalness: 0.45 });
-            const darkMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.4, metalness: 0.55 });
-            const glassMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.12, metalness: 0.2, transparent: true, opacity: 0.72 });
-            const accentMat = new THREE.MeshStandardMaterial({ color: f.color, emissive: f.color, emissiveIntensity: 0.48, roughness: 0.25 });
+            const metalMat = new THREE.MeshStandardMaterial({
+                color: '#f1f5f9',
+                map: tex ? tex.metalMap : null,
+                bumpMap: tex ? tex.metalBump : null,
+                bumpScale: 0.04,
+                roughness: 0.26,
+                metalness: 0.52
+            });
+            const darkMat = new THREE.MeshStandardMaterial({
+                color: '#334155',
+                map: tex ? tex.carbonMap : null,
+                bumpMap: tex ? tex.carbonMap : null,
+                bumpScale: 0.03,
+                roughness: 0.36,
+                metalness: 0.65
+            });
+            const glassMat = new THREE.MeshStandardMaterial({
+                color: '#bae6fd',
+                map: tex ? tex.glassMap : null,
+                emissive: '#0284c7',
+                emissiveMap: tex ? tex.glassMap : null,
+                emissiveIntensity: 0.45,
+                roughness: 0.1,
+                metalness: 0.25,
+                transparent: true,
+                opacity: 0.84
+            });
+            const accentMat = new THREE.MeshStandardMaterial({ color: f.color, emissive: f.color, emissiveIntensity: 0.55, roughness: 0.22, metalness: 0.35 });
 
             const plinth = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.22, 4.2), darkMat);
             plinth.position.y = 0.11;
@@ -2801,7 +3392,17 @@
             group.add(plinth);
 
             if (f.isGemLab) {
-                const base = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.45, 1.1, 8), new THREE.MeshStandardMaterial({ color: '#0e7490', roughness: 0.25, metalness: 0.65 }));
+                const base = new THREE.Mesh(
+                    new THREE.CylinderGeometry(2.1, 2.45, 1.1, 8),
+                    new THREE.MeshStandardMaterial({
+                        color: '#0e7490',
+                        map: tex ? tex.carbonMap : null,
+                        bumpMap: tex ? tex.metalBump : null,
+                        bumpScale: 0.04,
+                        roughness: 0.22,
+                        metalness: 0.72
+                    })
+                );
                 base.position.y = 0.65; base.castShadow = true; base.receiveShadow = true;
                 bodyGroup.add(base);
 
@@ -2818,7 +3419,16 @@
 
                 const crystal = new THREE.Mesh(
                     new THREE.OctahedronGeometry(1.15, 0),
-                    new THREE.MeshPhysicalMaterial({ color: '#67e8f9', emissive: '#06b6d4', emissiveIntensity: 0.9, roughness: 0.06, clearcoat: 1.0 })
+                    new THREE.MeshPhysicalMaterial({
+                        color: '#67e8f9',
+                        emissive: '#06b6d4',
+                        emissiveIntensity: 0.95,
+                        bumpMap: tex ? tex.crystalBump : null,
+                        bumpScale: 0.05,
+                        roughness: 0.06,
+                        metalness: 0.15,
+                        clearcoat: 1.0
+                    })
                 );
                 crystal.position.y = 1.45;
                 roofGroup.add(crystal);
@@ -2947,9 +3557,17 @@
                 sun.castShadow = true;
                 scene.add(sun);
 
+                const tex = createProceduralTextures();
                 const floor = new THREE.Mesh(
                     new THREE.BoxGeometry(32, 0.4, 22),
-                    new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.35 })
+                    new THREE.MeshStandardMaterial({
+                        color: '#ffffff',
+                        map: tex ? tex.floorMap : null,
+                        bumpMap: tex ? tex.floorBump : null,
+                        bumpScale: 0.03,
+                        roughness: 0.32,
+                        metalness: 0.12
+                    })
                 );
                 floor.position.y = -0.2;
                 floor.receiveShadow = true;
@@ -3040,9 +3658,7 @@
                     camera.updateProjectionMatrix();
                     renderer.setSize(window.innerWidth, window.innerHeight);
                 });
-            } catch (e) {
-                console.warn('WebGL 3D 초기화 건너뜀 (UI 정상 작동):', e);
-            }
+            } catch (e) {}
         }
 
         function syncCampusHeights() {
@@ -3061,7 +3677,7 @@
         }
 
         // ============================================================
-        // 11. Main Animation Loop & Boot
+        // 10. Main Animation Loop & Boot (10s Auto-Save)
         // ============================================================
         let lastTime = performance.now();
         let saveTimer = 0;
@@ -3070,6 +3686,8 @@
             requestAnimationFrame(animate);
             const dt = Math.min((now - lastTime) / 1000, 0.1);
             lastTime = now;
+
+            state.playSeconds = (state.playSeconds || 0) + dt;
 
             const earn = getTotalCps() * dt;
             state.cash += earn;
@@ -3082,21 +3700,61 @@
                 state.yieldStability = Math.max(65, state.yieldStability - drainRate * dt);
             }
 
+            // Diamond Overdrive Timers
+            if ((state.gemOverdriveRem || 0) > 0) state.gemOverdriveRem = Math.max(0, state.gemOverdriveRem - dt);
+            if ((state.gemOverdriveCd || 0) > 0) state.gemOverdriveCd = Math.max(0, state.gemOverdriveCd - dt);
+            if ((state.satTimer || 0) > 0) state.satTimer = Math.max(0, state.satTimer - dt);
+            if ((state.powerPenaltyRem || 0) > 0) state.powerPenaltyRem = Math.max(0, state.powerPenaltyRem - dt);
+
+            // Market Economy Cycle (Boom / Normal / Recession / Slump)
+            state.marketTimer = (state.marketTimer !== undefined ? state.marketTimer : MARKET_PHASES[0].dur) - dt;
+            if (state.marketTimer <= 0) {
+                const prevPhase = getMarketPhase();
+                if (prevPhase.id === 'recession' || prevPhase.id === 'slump') {
+                    state.recessionsSurvived = (state.recessionsSurvived || 0) + 1;
+                }
+                const roll = Math.random();
+                let nextIdx = 0;
+                if (roll < 0.25) nextIdx = 1;       // Boom
+                else if (roll < 0.50) nextIdx = 0;  // Normal
+                else if (roll < 0.80) nextIdx = 2;  // Recession
+                else nextIdx = 3;                   // Deep Slump
+                state.marketPhaseIdx = nextIdx;
+                const np = getMarketPhase();
+                state.marketTimer = np.dur;
+                if (np.id === 'recession' || np.id === 'slump') {
+                    SoundFX.fail();
+                    showToast(`${np.icon} ${np.name} 도래! ${np.desc}`, 'rose');
+                } else if (np.id === 'boom') {
+                    SoundFX.fever();
+                    showToast(`${np.icon} ${np.name}! ${np.desc}`, 'emerald');
+                } else {
+                    showToast(`${np.icon} 시장이 ${np.name}로 전환되었습니다.`, 'slate');
+                }
+            }
+
+            // Periodic Electricity & Raw Material Bill Collection (Every 45s)
+            state.billTimer = (state.billTimer !== undefined ? state.billTimer : BILL_CYCLE_SEC) - dt;
+            if (state.billTimer <= 0) {
+                state.billTimer = BILL_CYCLE_SEC;
+                processUtilityBill();
+            }
+
+            // Diamond Lab Production (Multiplied by Overdrive & Gem Surge Event)
             if ((state.levels.gem_lab || 0) > 0) {
                 const cycle = getGemCycleSeconds();
-                state.gemProgressSec = (state.gemProgressSec || 0) + dt;
+                const speedMult = getGemSpeedMult();
+                state.gemProgressSec = (state.gemProgressSec || 0) + dt * speedMult;
                 if (state.gemProgressSec >= cycle) {
-                    const gained = Math.floor(state.gemProgressSec / cycle) * getGemOutputPerCycle();
+                    const gained = Math.floor(state.gemProgressSec / cycle);
                     state.gemProgressSec %= cycle;
                     state.gems += gained;
-                    if (cycle >= 1.5) {
+                    if (cycle / speedMult >= 1.5) {
                         SoundFX.cash();
                         showToast(`💎 보석 가공 완료! 다이아 +${gained} 획득`, 'cyan');
                     }
                 }
             }
-
-            if (state.boostRemaining > 0) state.boostRemaining = Math.max(0, state.boostRemaining - dt);
 
             if (activeEvent) {
                 activeEvent.remaining -= dt;
@@ -3110,12 +3768,18 @@
             } else {
                 eventCooldown -= dt;
                 if (eventCooldown <= 0) {
-                    eventCooldown = 40 + Math.random() * 25;
+                    eventCooldown = 36 + Math.random() * 24;
                     const evs = [
-                        { title: 'EUV 수율 폭등', desc: '20초간 전체 수익 2배!', mult: 2, remaining: 20, icon: '⚡' },
-                        { title: '웨이퍼 긴급 발주', desc: '15초간 전체 수익 2.5배!', mult: 2.5, remaining: 15, icon: '🚀' }
+                        { title: 'EUV 수율 폭등', desc: '20초간 전체 수익 2배!', mult: 2, gemMult: 1, remaining: 20, icon: '⚡' },
+                        { title: '웨이퍼 긴급 발주', desc: '15초간 전체 수익 2.5배!', mult: 2.5, gemMult: 1, remaining: 15, icon: '🚀' },
+                        { title: '다이아 공명 폭주', desc: '20초간 보석 생산 3배 + 즉시 💎150!', mult: 1, gemMult: 3, instantGems: 150, remaining: 20, icon: '💎' }
                     ];
                     activeEvent = evs[Math.floor(Math.random() * evs.length)];
+                    if (activeEvent.instantGems) {
+                        state.gems += activeEvent.instantGems;
+                        SoundFX.fever();
+                        showToast(`💎 다이아 공명 폭주! 즉시 💎+${activeEvent.instantGems} & 보석 생산 3배!`, 'cyan');
+                    }
                     const ei = document.getElementById('event-icon');
                     const etl = document.getElementById('event-title');
                     const ed = document.getElementById('event-desc');
@@ -3151,10 +3815,11 @@
             if (!stage3D.visible && renderer && scene && camera) renderer.render(scene, camera);
             updateCrystalStage(dt);
             updateAnimatedCharacterCanvases(now * 0.001);
+            updateEndingSpaceScene(dt);
 
             updateHUD();
             saveTimer += dt;
-            if (saveTimer >= 5) { saveTimer = 0; saveGame(); }
+            if (saveTimer >= 10) { saveTimer = 0; saveGame(true); }
         }
 
         window.addEventListener('load', () => {
